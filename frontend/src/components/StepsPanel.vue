@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref, watch } from "vue";
+import { computed, onMounted, reactive, ref, watch } from "vue";
 import { Plus, X } from "@lucide/vue";
-import { api, errorMessage, json, recentRange } from "../api";
+import { api, dateAfter, errorMessage, json, recentRange } from "../api";
 import type { Page, StepMode, StepRecord } from "../types";
 import StateNotice from "./StateNotice.vue";
 import ActivityStatistics from "./ActivityStatistics.vue";
@@ -28,6 +28,14 @@ const form = reactive({
   sourceName: "",
   note: "",
 });
+const isCumulative = computed(() => form.mode === "CUMULATIVE");
+const recordingDate = computed({
+  get: () => form.startTime.slice(0, 10),
+  set: (date: string) => { form.startTime = date ? `${date}T00:00:00` : ""; },
+});
+const startTime = computed(() => isCumulative.value && recordingDate.value
+  ? `${recordingDate.value}T00:00:00`
+  : form.startTime);
 const modeText = { CUMULATIVE: "累计快照", DELTA: "区间增量" };
 async function loadRecords() {
   loading.value = true;
@@ -95,6 +103,7 @@ async function save() {
         : `/activity/steps/${editingId.value}`,
       json(editingId.value === null ? "POST" : "PUT", {
         ...form,
+        startTime: startTime.value,
         steps: Number(form.steps),
       }),
     );
@@ -204,9 +213,9 @@ onMounted(load);
       </div>
       <form class="form-grid" @submit.prevent="save">
         <label
-          >步数语义<select v-model="form.mode" :disabled="busy">
-            <option value="CUMULATIVE">累计快照 CUMULATIVE</option>
-            <option value="DELTA">区间增量 DELTA</option>
+          >记录方式<select v-model="form.mode" :disabled="busy">
+            <option value="CUMULATIVE">当天累计步数</option>
+            <option value="DELTA">区间新增步数</option>
           </select></label
         >
         <label
@@ -219,7 +228,11 @@ onMounted(load);
             required
             :disabled="busy"
         /></label>
-        <label
+        <label v-if="isCumulative">
+          记录日期（档案时区）
+          <input v-model="recordingDate" type="date" required :disabled="busy" />
+        </label>
+        <label v-else
           >开始时间<input
             v-model="form.startTime"
             type="datetime-local"
@@ -228,11 +241,12 @@ onMounted(load);
             :disabled="busy"
         /></label>
         <label
-          >结束时间<input
+          >{{ isCumulative ? "累计统计截至（档案时区）" : "结束时间" }}<input
             v-model="form.endTime"
             type="datetime-local"
             step="1"
-            :min="form.startTime"
+            :min="isCumulative && recordingDate ? `${recordingDate}T00:00:01` : startTime"
+            :max="isCumulative && recordingDate ? `${dateAfter(recordingDate, 1)}T00:00:00` : undefined"
             required
             :disabled="busy"
         /></label>
@@ -244,7 +258,7 @@ onMounted(load);
             maxlength="100"
             required
             :disabled="busy"
-            placeholder="填写实际设备或手工记录来源"
+            placeholder="例如微信运动、手环或手工计步"
         /></label>
         <label
           >备注（选填）<textarea
@@ -257,7 +271,7 @@ onMounted(load);
         <p class="field-hint span-all">
           {{
             form.mode === "CUMULATIVE"
-              ? "累计快照：开始时间须为当天 00:00:00；步数为截至结束时间的当日累计值。同日同来源统计只取最新快照，更正时编辑原记录。"
+              ? "填入应用当日显示的总步数，开始时间按记录日期的零点保存。同日同来源只统计截至时间最新的一条。更正请编辑原记录。"
               : "区间增量：步数为起止区间内的新增步数。同日同来源区间不能重叠，首尾相接允许。"
           }}
           两种语义不能在同日同来源混用；区间至少 1
