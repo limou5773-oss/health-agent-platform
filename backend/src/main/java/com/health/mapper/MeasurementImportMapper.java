@@ -12,7 +12,7 @@ public interface MeasurementImportMapper {
   List<String> sources(Long batchId);
   List<Row> previewRows(Long batchId);
   Long conflictRow(Batch batch);
-  int existingRows(Batch batch);
+  int previewDuplicates(Batch batch);
   void updateBatch(Batch batch);
   int insertMeasurements(Batch batch);
   void confirm(Batch batch);

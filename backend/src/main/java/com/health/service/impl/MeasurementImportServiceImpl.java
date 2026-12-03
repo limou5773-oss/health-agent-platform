@@ -179,15 +179,18 @@ public class MeasurementImportServiceImpl implements MeasurementImportService {
     mapper.insertBatch(batch);
     for (int start = 0; start < rows.size(); start += 500)
       mapper.insertRows(batch.id, rows.subList(start, Math.min(start + 500, rows.size())));
-    rejectConflict(batch);
-    batch.duplicateRows = batch.totalRows - rows.size() + mapper.existingRows(batch);
-    mapper.updateBatch(batch);
-    return preview(userId, metric, batch.id);
+    Preview preview = preview(userId, metric, batch.id);
+    mapper.updateBatch(preview.batch());
+    return preview;
   }
 
   @Transactional(readOnly = true)
   public Preview preview(Long userId, Metric metric, Long id) {
     Batch batch = batch(userId, metric, id);
+    if ("PREVIEW".equals(batch.status)) {
+      rejectConflict(batch);
+      batch.duplicateRows = mapper.previewDuplicates(batch);
+    }
     return new Preview(batch, mapper.sources(id), mapper.previewRows(id));
   }
 

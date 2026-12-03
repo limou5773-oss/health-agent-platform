@@ -41,16 +41,20 @@
     SELECT MIN(r.row_number) <include refid="matchMeasurement"/>
     AND <include refid="targetValue"/> &lt;&gt; r.measurement_value
   </select>
-  <select id="existingRows" resultType="int">
-    SELECT COUNT(*) <include refid="matchMeasurement"/>
+  <sql id="measurementCandidates">
+    FROM measurement_import_rows r
+    LEFT JOIN <include refid="targetTable"/> m
+      ON m.user_id=#{userId} AND m.measured_at=r.measured_at AND m.source_name=r.source_name
+    WHERE r.batch_id=#{id}
+  </sql>
+  <select id="previewDuplicates" resultType="int">
+    SELECT #{totalRows} - COUNT(*) + COUNT(m.id) <include refid="measurementCandidates"/>
   </select>
   <insert id="insertMeasurements">
     INSERT INTO <include refid="targetTable"/> (user_id,measured_at,<include refid="targetValue"/>,source_name,note)
     SELECT #{userId},r.measured_at,r.measurement_value,r.source_name,r.note
-    FROM measurement_import_rows r
-    LEFT JOIN <include refid="targetTable"/> m
-      ON m.user_id=#{userId} AND m.measured_at=r.measured_at AND m.source_name=r.source_name
-    WHERE r.batch_id=#{id} AND m.id IS NULL
+    <include refid="measurementCandidates"/>
+    AND m.id IS NULL
     ORDER BY r.row_number
   </insert>
   <update id="updateBatch">

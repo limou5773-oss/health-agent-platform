@@ -231,11 +231,12 @@ onMounted(loadHistory);
         <p v-if="!batches.length" class="muted">暂无导入批次。</p>
         <div v-else class="table-wrap">
           <table>
-            <thead><tr><th>批次</th><th>预览时间</th><th>测量条数</th><th>写入 / 重复</th><th>状态</th></tr></thead>
+            <thead><tr><th>批次</th><th>预览时间</th><th>测量时间范围</th><th>测量条数</th><th>写入 / 重复</th><th>状态</th></tr></thead>
             <tbody>
               <tr v-for="batch in batches" :key="batch.id">
                 <td>#{{ batch.id }}</td>
                 <td>{{ time(batch.createdAt) }}</td>
+                <td>{{ time(batch.firstMeasurement) }} 至 {{ time(batch.lastMeasurement) }}</td>
                 <td>{{ batch.totalRows }} · {{ formatLabels[batch.importFormat] }}</td>
                 <td>{{ batch.status === "CONFIRMED" ? `${batch.insertedRows} / ${batch.duplicateRows}` : "—" }}</td>
                 <td>
