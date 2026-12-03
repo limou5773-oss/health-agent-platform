@@ -29,6 +29,7 @@ public interface SleepMapper {
   SleepRecord duplicate(@Param("userId") Long userId, @Param("key") String key);
 
   void insert(SleepRecord record);
+  void insertImportRecords(@Param("records") List<SleepRecord> records);
 
   int update(SleepRecord record);
 

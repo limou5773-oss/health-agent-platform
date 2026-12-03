@@ -362,31 +362,36 @@ public class SleepServiceImpl implements SleepService {
     if (b == null) throw ApiException.missing();
     if ("CONFIRMED".equals(b.status)) return b;
     b.duplicateRows = 0;
+    var dedupKeys = new HashSet<>(mapper.existingImportKeys(uid, id));
+    List<SleepRecord> additions = new ArrayList<>();
     Map<String, LocalDate> latestBySource = new HashMap<>();
-    for (ImportRow row : mapper.rows(id))
-      if (row.valid) {
-        if (mapper.duplicate(uid, row.dedupKey) != null) {
-          b.duplicateRows++;
-          continue;
-        }
-        SleepRecord sleep =
-            record(
-                uid,
-                new Requests.Sleep(
-                    LocalDateTime.parse(row.startTime),
-                    LocalDateTime.parse(row.endTime),
-                    row.sourceName,
-                    row.note),
-                row.sourceName);
-        if (row.sleepDate != null) sleep.sleepDate = row.sleepDate;
-        sleep.sourceApp = b.sourceApp;
-        sleep.deviceBrand = b.deviceBrand;
-        sleep.deviceType = b.deviceType;
-        sleep.deviceModel = b.deviceModel;
-        mapper.insert(sleep);
-        latestBySource.merge(sleep.sourceName, sleep.sleepDate, (a, bDate) -> a.isAfter(bDate) ? a : bDate);
-        b.insertedRows++;
+    for (ImportRow row : mapper.rows(id)) {
+      if (!row.valid) continue;
+      if (!dedupKeys.add(row.dedupKey)) {
+        b.duplicateRows++;
+        continue;
       }
+      SleepRecord sleep =
+          record(
+              uid,
+              new Requests.Sleep(
+                  LocalDateTime.parse(row.startTime),
+                  LocalDateTime.parse(row.endTime),
+                  row.sourceName,
+                  row.note),
+              row.sourceName);
+      if (row.sleepDate != null) sleep.sleepDate = row.sleepDate;
+      sleep.sourceApp = b.sourceApp;
+      sleep.deviceBrand = b.deviceBrand;
+      sleep.deviceType = b.deviceType;
+      sleep.deviceModel = b.deviceModel;
+      additions.add(sleep);
+      latestBySource.merge(sleep.sourceName, sleep.sleepDate, (a, bDate) -> a.isAfter(bDate) ? a : bDate);
+    }
+    for (int start = 0; start < additions.size(); start += 500) {
+      mapper.insertImportRecords(additions.subList(start, Math.min(start + 500, additions.size())));
+    }
+    b.insertedRows = additions.size();
     b.status = "CONFIRMED";
     mapper.confirmBatch(b);
     importAdmin.snapshotIssues(Kind.SLEEP, id);
