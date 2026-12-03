@@ -142,6 +142,16 @@ def knowledge_evidence(matches: dict[str, dict], searched: bool,
     )
 
 
+def combined_input_question(kind: str, metrics: list[dict]) -> str | None:
+    if kind == "ACTIVITY_PLAN" and any(metric["issue"] for metric in metrics):
+        return "所选日期内的活动记录有来源冲突。请选择步数或运动来源后继续。"
+    if any(metric["validDays"] for metric in metrics):
+        return None
+    if kind in ("ACTIVITY_PLAN", "ACTIVITY_ANALYZE"):
+        return "所选日期内没有可用的步数或运动记录。请补录活动数据后继续。"
+    return "当前日期没有可比较的指标。请补录数据，或核对来源冲突后再继续。"
+
+
 def build_graph(saver: AsyncSqliteSaver):
     async def call_model(state: AgentState, runtime: Runtime[RunContext]) -> dict:
         if state["model_calls"] >= 12:
@@ -238,15 +248,8 @@ def build_graph(saver: AsyncSqliteSaver):
         searched = state.get("knowledge_searched", False)
         uses_combined = kind in ("COMBINED", "ACTIVITY_PLAN", "ACTIVITY_ANALYZE")
         if uses_combined and statistics is not None:
-            metrics = statistics["metrics"]
+            question = combined_input_question(kind, statistics["metrics"])
             statistics = {**statistics, "diaryIds": state.get("diary_ids", [])}
-            question = None
-            if kind == "ACTIVITY_PLAN" and any(m["issue"] for m in metrics):
-                question = "所选日期内的活动记录有来源冲突。请选择步数或运动来源后继续。"
-            elif not any(m["validDays"] for m in metrics):
-                question = ("所选日期内没有可用的步数或运动记录。请补录活动数据后继续。"
-                            if kind in ("ACTIVITY_PLAN", "ACTIVITY_ANALYZE")
-                            else "当前日期没有可比较的指标。请补录数据，或核对来源冲突后再继续。")
             if question:
                 result = AgentResult(status="WAITING_INPUT", question=question, statistics=statistics,
                                      knowledgeEvidence=knowledge_evidence(references, searched, []))
@@ -325,7 +328,13 @@ def build_graph(saver: AsyncSqliteSaver):
         prompt, completed = pending_tool_batch(state)
         if completed < len(prompt.tool_calls):
             return "tools"
-        return "input" if state["result"] is not None else "model"
+        if state["result"] is not None:
+            return "input"
+        statistics = state["statistics"]
+        if statistics is not None and "metrics" in statistics:
+            if combined_input_question(state["spec"]["kind"], statistics["metrics"]):
+                return "result"
+        return "model"
 
     def after_result(state: AgentState) -> str:
         return {"WAITING_INPUT": "input", "WAITING_CONFIRMATION": "confirmation", "COMPLETED": END}[state["result"]["status"]]
@@ -338,7 +347,7 @@ def build_graph(saver: AsyncSqliteSaver):
     builder.add_node("confirmation", wait_for_confirmation)
     builder.add_edge(START, "model")
     builder.add_conditional_edges("model", after_model, ["tools", "result"])
-    builder.add_conditional_edges("tools", after_tools, ["tools", "input", "model"])
+    builder.add_conditional_edges("tools", after_tools, ["tools", "input", "result", "model"])
     builder.add_conditional_edges("result", after_result, ["input", "confirmation", END])
     builder.add_edge("input", "model")
     builder.add_edge("confirmation", END)
