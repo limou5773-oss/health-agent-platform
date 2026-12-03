@@ -55,5 +55,6 @@ public interface TaskMapper {
   void invalidateDiaryReports(@Param("userId") Long userId, @Param("dates") Set<LocalDate> dates,
       @Param("change") ReportSourceChange change);
 
-  void recoverInterrupted();
+  void recordInterruptedSteps(@Param("reason") String reason);
+  void recoverInterrupted(@Param("reason") String reason);
 }

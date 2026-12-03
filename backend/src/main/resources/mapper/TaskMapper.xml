@@ -108,5 +108,14 @@
   UPDATE reports SET source_deleted=TRUE,source_change=#{change},title='源日记已变更，报告已失效',content=NULL,statistics_json=NULL,references_json=NULL
   WHERE source_deleted=FALSE AND <include refid="diaryDateFilter"/>
  </update>
- <update id="recoverInterrupted">UPDATE agent_tasks SET status='FAILED',error='Java服务重启中断任务，请手动重试',retryable=TRUE,updated_at=CURRENT_TIMESTAMP(6) WHERE status IN ('QUEUED','RUNNING')</update>
+ <sql id="interruptedTaskStatus">status IN ('QUEUED','RUNNING')</sql>
+ <insert id="recordInterruptedSteps">
+  INSERT INTO agent_steps(task_id,name,status,output_summary)
+  SELECT id,'任务执行失败','FAILED',#{reason}
+  FROM agent_tasks WHERE <include refid="interruptedTaskStatus"/>
+ </insert>
+ <update id="recoverInterrupted">
+  UPDATE agent_tasks SET status='FAILED',error=#{reason},retryable=TRUE,updated_at=CURRENT_TIMESTAMP(6)
+  WHERE <include refid="interruptedTaskStatus"/>
+ </update>
 </mapper>

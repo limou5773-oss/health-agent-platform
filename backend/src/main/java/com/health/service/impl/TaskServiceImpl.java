@@ -535,8 +535,11 @@ public class TaskServiceImpl implements TaskService {
     }
   }
 
+  @Transactional
   public void recoverInterrupted() {
-    mapper.recoverInterrupted();
+    String reason = "Java服务重启中断任务，请手动重试";
+    mapper.recordInterruptedSteps(reason);
+    mapper.recoverInterrupted(reason);
   }
 
   private void run(String id, String action) {
