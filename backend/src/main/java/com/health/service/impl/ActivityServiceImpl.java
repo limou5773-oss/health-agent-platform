@@ -373,14 +373,10 @@ public class ActivityServiceImpl implements ActivityService {
     Map<StepDay, List<StepRecord>> buckets = new HashMap<>();
     for (StepImportRow row : mapper.rows(id)) {
       if (!row.valid) continue;
-      StepRecord record = stepRecord(uid, new ActivityRequests.Step(LocalDateTime.parse(row.startTime),
-          LocalDateTime.parse(row.endTime), BigDecimal.valueOf(Integer.parseInt(row.steps)), row.mode, row.sourceName, row.note));
-      List<StepRecord> bucket = buckets.computeIfAbsent(new StepDay(record.activityDate, record.sourceName),
-          key -> new ArrayList<>(mapper.stepDay(uid, key.date(), key.source())));
-      if (checkStep(record, bucket, true)) batch.duplicateRows++;
+      StepRecord record = newImportedStep(uid, row, buckets);
+      if (record == null) batch.duplicateRows++;
       else {
         mapper.insertStep(record);
-        bucket.add(record);
         batch.insertedRows++;
       }
     }
@@ -393,6 +389,20 @@ public class ActivityServiceImpl implements ActivityService {
 
   public List<StepImportBatch> imports(Long uid) { return mapper.batches(uid); }
 
+  private StepRecord newImportedStep(Long uid, StepImportRow row, Map<StepDay, List<StepRecord>> buckets) {
+    StepRecord record = stepRecord(uid, new ActivityRequests.Step(LocalDateTime.parse(row.startTime),
+        LocalDateTime.parse(row.endTime), BigDecimal.valueOf(Integer.parseInt(row.steps)), row.mode, row.sourceName, row.note));
+    List<StepRecord> bucket = buckets.computeIfAbsent(new StepDay(record.activityDate, record.sourceName),
+        key -> new ArrayList<>(mapper.stepDay(uid, key.date(), key.source())));
+    try {
+      if (checkStep(record, bucket, true)) return null;
+    } catch (ApiException e) {
+      throw new ApiException(e.status, e.code, "第" + row.rowNumber + "行：" + e.getMessage());
+    }
+    bucket.add(record);
+    return record;
+  }
+
   private static void includePreviewTime(StepImportBatch batch, LocalDateTime start, LocalDateTime end) {
     if (batch.firstStartTime == null || start.isBefore(batch.firstStartTime)) batch.firstStartTime = start;
     if (batch.lastEndTime == null || end.isAfter(batch.lastEndTime)) batch.lastEndTime = end;
@@ -402,9 +412,19 @@ public class ActivityServiceImpl implements ActivityService {
   public StepImportBatch importBatch(Long uid, Long id) {
     StepImportBatch batch = mapper.batch(uid, id);
     if (batch == null) throw ApiException.missing();
-    batch.rows = "PREVIEW".equals(batch.status) ? mapper.rows(id) : List.of();
+    if (!"PREVIEW".equals(batch.status)) {
+      batch.rows = List.of();
+      return batch;
+    }
+    batch.rows = mapper.rows(id);
+    batch.duplicateRows = 0;
+    Map<StepDay, List<StepRecord>> buckets = new HashMap<>();
     for (StepImportRow row : batch.rows) {
-      if (row.valid) includePreviewTime(batch, LocalDateTime.parse(row.startTime), LocalDateTime.parse(row.endTime));
+      if (!row.valid) continue;
+      boolean duplicate = newImportedStep(uid, row, buckets) == null;
+      includePreviewTime(batch, LocalDateTime.parse(row.startTime), LocalDateTime.parse(row.endTime));
+      row.error = duplicate ? "重复记录，确认时跳过" : null;
+      if (duplicate) batch.duplicateRows++;
     }
     return batch;
   }

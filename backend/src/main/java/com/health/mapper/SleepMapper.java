@@ -47,6 +47,7 @@ public interface SleepMapper {
   ImportBatch lockBatch(@Param("userId") Long userId, @Param("id") Long id);
 
   List<ImportRow> rows(Long batchId);
+  List<String> existingImportKeys(@Param("userId") Long userId, @Param("batchId") Long batchId);
 
   void deleteRows(Long batchId);
 

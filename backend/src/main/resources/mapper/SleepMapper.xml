@@ -20,6 +20,11 @@
  <select id="batch" resultType="com.health.model.Models$ImportBatch">SELECT *,import_format AS format FROM import_batches WHERE user_id=#{userId} AND id=#{id}</select>
  <select id="lockBatch" resultType="com.health.model.Models$ImportBatch">SELECT *,import_format AS format FROM import_batches WHERE user_id=#{userId} AND id=#{id} FOR UPDATE</select>
  <select id="rows" resultType="com.health.model.Models$ImportRow">SELECT * FROM import_rows WHERE batch_id=#{batchId} ORDER BY row_number</select>
+ <select id="existingImportKeys" resultType="string">
+  SELECT DISTINCT r.dedup_key FROM import_rows r
+  JOIN sleep_records s ON s.user_id=#{userId} AND s.dedup_key=r.dedup_key
+  WHERE r.batch_id=#{batchId} AND r.valid=TRUE
+ </select>
  <delete id="deleteRows">DELETE FROM import_rows WHERE batch_id=#{batchId}</delete>
  <update id="confirmBatch">UPDATE import_batches SET status='CONFIRMED',inserted_rows=#{insertedRows},duplicate_rows=#{duplicateRows} WHERE id=#{id}</update>
 </mapper>

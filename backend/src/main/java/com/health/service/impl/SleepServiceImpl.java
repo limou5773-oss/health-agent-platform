@@ -329,9 +329,20 @@ public class SleepServiceImpl implements SleepService {
   public ImportBatch importBatch(Long uid, Long id) {
     ImportBatch batch = mapper.batch(uid, id);
     if (batch == null) throw ApiException.missing();
-    batch.rows = "PREVIEW".equals(batch.status) ? mapper.rows(id) : List.of();
+    if (!"PREVIEW".equals(batch.status)) {
+      batch.rows = List.of();
+      return batch;
+    }
+    batch.rows = mapper.rows(id);
+    var existing = new HashSet<>(mapper.existingImportKeys(uid, id));
+    var seen = new HashSet<String>();
+    batch.duplicateRows = 0;
     for (ImportRow row : batch.rows) {
-      if (row.valid) includePreviewTime(batch, LocalDateTime.parse(row.startTime), LocalDateTime.parse(row.endTime));
+      if (!row.valid) continue;
+      includePreviewTime(batch, LocalDateTime.parse(row.startTime), LocalDateTime.parse(row.endTime));
+      boolean duplicate = !seen.add(row.dedupKey) || existing.contains(row.dedupKey);
+      row.error = duplicate ? "重复记录，确认时跳过" : null;
+      if (duplicate) batch.duplicateRows++;
     }
     return batch;
   }
