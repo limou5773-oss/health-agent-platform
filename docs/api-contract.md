@@ -216,4 +216,4 @@ Python使用OpenAI兼容外部模型接口，通过OPENAI_API_KEY/OPENAI_BASE_UR
 
 Java SERVER_PORT=8080，DB_URL=jdbc:mysql://127.0.0.1:3306/health_agent?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai，DB_USERNAME，DB_PASSWORD，JWT_SECRET，JWT_TTL_SECONDS=7200，INTERNAL_SERVICE_KEY，AGENT_URL=http://127.0.0.1:8001。
 Python本地启动地址127.0.0.1:8001，JAVA_API_URL=http://127.0.0.1:8080，INTERNAL_SERVICE_KEY，OPENAI_API_KEY，OPENAI_BASE_URL，OPENAI_MODEL，CHECKPOINT_PATH=./data/checkpoints.sqlite。
-Vue dev5173，通过Vite代理/api到8080；fetch统一带Bearer；JWT保存在sessionStorage，退出清除。正常无数据必须空状态；请求失败显示错误，不能静默伪装空列表。日期默认最近7天由客户端当天生成，示例CSV明确演示数据。
+Vue 开发端口为 5173，Vite 将 `/api` 转发到 `JAVA_API_URL`，默认 `http://127.0.0.1:8080`。请求统一携带 Bearer 令牌。JWT 保存在 sessionStorage，退出时清除。正常无数据时显示空状态，请求失败时显示错误。日期默认范围为截至客户端当天的近 7 天，示例 CSV 标明演示数据。

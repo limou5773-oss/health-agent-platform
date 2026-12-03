@@ -17,7 +17,7 @@ Vue 3 + Java 21 / Spring Boot + MyBatis XML + MySQL + FastAPI / LangGraph。以�
 
 需要 Java 21、Maven 3.9、Node.js 22.12+、Python 3.11+、MySQL 8.0.17 或更高版本。推荐使用 PowerShell 7。
 
-1. 在 MySQL 中建立本项目独立数据库并导入 `database/schema.sql`。脚本不应导入已有其他项目数据库。MySQL 连接账号由你配置，程序不会自行连接或修改本机其他数据库。
+1. 首次部署执行 `database/schema.sql`，该脚本创建并选用本项目的 `health_agent` 数据库。已有项目数据库按[旧库升级步骤](#旧库升级)更新。
 2. 若已有 `.env`，直接编辑；首次配置可在项目根目录执行 `./scripts/init-env.ps1`，再填写 `DB_USERNAME`、`DB_PASSWORD` 和真实模型配置。脚本只生成本地随机密钥，不打印密钥，不覆盖已有 `.env`。
 3. 执行 `./scripts/install.ps1` 安装依赖、创建 Python 虚拟环境并构建 Java。可用 `-Python 'D:\IT\python13.1\python.exe'` 指定 Python。
 4. 分别在三个终端中从项目根目录启动：
@@ -28,13 +28,19 @@ Vue 3 + Java 21 / Spring Boot + MyBatis XML + MySQL + FastAPI / LangGraph。以�
 ./scripts/run.ps1 frontend
 ```
 
-前端地址 http://127.0.0.1:5173，Java 端口 8080，Python 端口 8001。`run.ps1` 会将根目录 `.env` 加载到当前进程；直接从 IDE 启动时需要自行配置相同环境变量。
+默认前端地址为 http://127.0.0.1:5173，Java 使用 8080，Python 使用 8001。`run.ps1` 会将根目录 `.env` 加载到当前进程。直接从 IDE 启动时，在各进程设置对应变量。修改 Java 的 `SERVER_PORT` 时，同步更新 `JAVA_API_URL`，前端开发代理和 Python Agent 都使用这个地址。
 
 注册普通账号后，在“健康档案”中明确开启模型分析授权。未配置外部模型时，普通录入、导入、统计和计划查询仍可使用；Agent 会报告配置缺失，不生成模拟健康分析。管理员只在同时提供 `ADMIN_USERNAME` 和 `ADMIN_PASSWORD` 时初始化，没有默认管理员密码。
 
 启动后可按[演示与人工验收说明](docs/demo-guide.md)导入固定合成样例，演示睡眠改善、运动管理和综合周报，核对样例的统计结果。
 
 逐项实现范围、验收用例和待实测项目见[需求交付清单](docs/delivery-checklist.md)。
+
+### 旧库升级
+
+1. 停止正在使用该数据库的应用进程，备份项目数据库，核对 `.env` 里的 `DB_URL` 与实际升级目标。
+2. 查阅该数据库的部署记录，确认已执行的迁移。将 [database/migrations](database/migrations) 中适用于该库且尚未执行的脚本按编号顺序执行。每次 SQL 会话先选中项目库。早期脚本内含 `USE health_agent`，自定义库名时须先核对并对应修改。数据库迁移由部署人执行。
+3. 若旧库已经执行到 `046_rejected_import_format.sql`，下一步是 [047 清理已删除体重对应的消息](database/migrations/047_clear_deleted_weight_notifications.sql)。最新 `schema.sql` 用于空库初始化，已有数据通过迁移更新。
 
 ## 数据与鉴权
 
