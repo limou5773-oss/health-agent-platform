@@ -121,4 +121,9 @@ public class SleepController {
   public List<ImportBatch> imports(HttpServletRequest r) {
     return service.imports(Identity.user(r).id);
   }
+
+  @GetMapping("/imports/{id}")
+  public ImportBatch importBatch(HttpServletRequest r, @PathVariable Long id) {
+    return service.importBatch(Identity.user(r).id, id);
+  }
 }

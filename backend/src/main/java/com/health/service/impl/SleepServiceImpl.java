@@ -303,10 +303,7 @@ public class SleepServiceImpl implements SleepService {
       if (row.valid) {
         LocalDateTime start = LocalDateTime.parse(row.startTime);
         LocalDateTime end = LocalDateTime.parse(row.endTime);
-        if (batch.firstStartTime == null || start.isBefore(batch.firstStartTime))
-          batch.firstStartTime = start;
-        if (batch.lastEndTime == null || end.isAfter(batch.lastEndTime))
-          batch.lastEndTime = end;
+        includePreviewTime(batch, start, end);
         row.dedupKey = dedup(start, end, row.sourceName);
         if (!seen.add(row.dedupKey) || mapper.duplicate(uid, row.dedupKey) != null) {
           row.error = "重复记录，确认时跳过";
@@ -320,6 +317,22 @@ public class SleepServiceImpl implements SleepService {
       mapper.insertRow(row);
     }
     notifications.importIssues(uid, batch.id, false, batch.validRows, batch.invalidRows + batch.unsupportedRows);
+    return batch;
+  }
+
+  private static void includePreviewTime(ImportBatch batch, LocalDateTime start, LocalDateTime end) {
+    if (batch.firstStartTime == null || start.isBefore(batch.firstStartTime)) batch.firstStartTime = start;
+    if (batch.lastEndTime == null || end.isAfter(batch.lastEndTime)) batch.lastEndTime = end;
+  }
+
+  @Transactional(readOnly = true)
+  public ImportBatch importBatch(Long uid, Long id) {
+    ImportBatch batch = mapper.batch(uid, id);
+    if (batch == null) throw ApiException.missing();
+    batch.rows = "PREVIEW".equals(batch.status) ? mapper.rows(id) : List.of();
+    for (ImportRow row : batch.rows) {
+      if (row.valid) includePreviewTime(batch, LocalDateTime.parse(row.startTime), LocalDateTime.parse(row.endTime));
+    }
     return batch;
   }
 

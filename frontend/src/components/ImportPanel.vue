@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from "vue";
+import { computed, nextTick, onMounted, reactive, ref, watch } from "vue";
 import { Download, Upload } from "@lucide/vue";
 import { api, ApiError, errorMessage, json } from "../api";
 import { downloadImportTemplate, getImportTemplate } from "../import-template";
@@ -48,6 +48,7 @@ const loading = ref(true),
   actionError = ref(""),
   busy = ref(false),
   previewPage = ref(1);
+const previewTitle = ref<HTMLElement>();
 const rows = computed(
   () =>
     preview.value?.rows.slice(
@@ -139,6 +140,8 @@ async function upload() {
       method: "POST",
       body: form,
     });
+    const { rows: _rows, ...batch } = preview.value;
+    batches.value.unshift(batch);
     previewPage.value = 1;
   } catch (cause) {
     if (cause instanceof ApiError && cause.code === "MI_FITNESS_SOURCE_REQUIRED" &&
@@ -151,6 +154,30 @@ async function upload() {
     busy.value = false;
   }
 }
+async function resume(id: number) {
+  busy.value = true;
+  actionError.value = "";
+  preview.value = null;
+  result.value = null;
+  try {
+    const batch = await api<ImportPreview>(`/imports/${id}`);
+    if (batch.status === "CONFIRMED") {
+      result.value = batch;
+      emit("imported");
+      await load();
+      return;
+    }
+    preview.value = batch;
+    previewPage.value = 1;
+    await nextTick();
+    previewTitle.value?.focus();
+  } catch (cause) {
+    actionError.value = errorMessage(cause);
+  } finally {
+    busy.value = false;
+  }
+}
+
 async function confirm() {
   if (!preview.value) return;
   busy.value = true;
@@ -319,7 +346,7 @@ onMounted(load);
       <div v-if="preview" class="import-preview">
         <div class="section-heading">
           <div>
-            <h3>睡眠导入预览 · 批次 #{{ preview.id }}</h3>
+            <h3 ref="previewTitle" tabindex="-1">睡眠导入预览 · 批次 #{{ preview.id }}</h3>
             <p>{{ wearableLabel(preview) }} · 核对下方来源与时间后确认。</p>
             <p v-if="preview.firstStartTime && preview.lastEndTime">
               有效记录时间（档案时区） {{ preview.firstStartTime.replace("T", " ") }}
@@ -418,7 +445,12 @@ onMounted(load);
                   {{ formatLabels[batch.format] }}
                 </td>
                 <td>{{ wearableLabel(batch) }}</td>
-                <td>{{ batch.status }}</td>
+                <td>
+                  <span v-if="batch.status === 'CONFIRMED'">已确认</span>
+                  <button v-else type="button" class="secondary" :disabled="busy" @click="resume(batch.id)">
+                    继续核对
+                  </button>
+                </td>
                 <td>{{ batch.totalRows }}</td>
                 <td>
                   {{ batch.validRows }} / {{ batch.invalidRows }} /

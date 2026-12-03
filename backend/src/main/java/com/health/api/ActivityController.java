@@ -103,6 +103,11 @@ public class ActivityController {
   @GetMapping("/step-imports")
   public List<StepImportBatch> imports(HttpServletRequest r) { return service.imports(Identity.user(r).id); }
 
+  @GetMapping("/step-imports/{id}")
+  public StepImportBatch importBatch(HttpServletRequest r, @PathVariable Long id) {
+    return service.importBatch(Identity.user(r).id, id);
+  }
+
   @GetMapping("/workouts")
   public Page<Workout> workouts(HttpServletRequest r, @Valid @ModelAttribute Requests.SleepQuery q) {
     return service.workouts(Identity.user(r).id, q);

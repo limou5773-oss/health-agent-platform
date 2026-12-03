@@ -22,6 +22,7 @@ public interface ActivityService {
   StepImportBatch previewMiFitness(Long uid, MultipartFile file, String requestedSid);
   StepImportBatch confirm(Long uid, Long id);
   List<StepImportBatch> imports(Long uid);
+  StepImportBatch importBatch(Long uid, Long id);
   Page<Workout> workouts(Long uid, SleepQuery q);
   Workout createWorkout(Long uid, ActivityRequests.Workout request);
   Workout updateWorkout(Long uid, Long id, ActivityRequests.Workout request);

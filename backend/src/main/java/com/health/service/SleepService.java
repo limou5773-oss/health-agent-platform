@@ -30,4 +30,5 @@ public interface SleepService {
   ImportBatch confirm(Long userId, Long id);
 
   List<ImportBatch> imports(Long userId);
+  ImportBatch importBatch(Long userId, Long id);
 }

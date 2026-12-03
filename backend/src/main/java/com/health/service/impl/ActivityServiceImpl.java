@@ -326,10 +326,7 @@ public class ActivityServiceImpl implements ActivityService {
     row.valid = true;
     row.startTime = record.startTime.toString();
     row.endTime = record.endTime.toString();
-    if (batch.firstStartTime == null || record.startTime.isBefore(batch.firstStartTime))
-      batch.firstStartTime = record.startTime;
-    if (batch.lastEndTime == null || record.endTime.isAfter(batch.lastEndTime))
-      batch.lastEndTime = record.endTime;
+    includePreviewTime(batch, record.startTime, record.endTime);
     if (duplicate) {
       row.error = "重复记录，确认时跳过";
       batch.duplicateRows++;
@@ -395,6 +392,22 @@ public class ActivityServiceImpl implements ActivityService {
   }
 
   public List<StepImportBatch> imports(Long uid) { return mapper.batches(uid); }
+
+  private static void includePreviewTime(StepImportBatch batch, LocalDateTime start, LocalDateTime end) {
+    if (batch.firstStartTime == null || start.isBefore(batch.firstStartTime)) batch.firstStartTime = start;
+    if (batch.lastEndTime == null || end.isAfter(batch.lastEndTime)) batch.lastEndTime = end;
+  }
+
+  @Transactional(readOnly = true)
+  public StepImportBatch importBatch(Long uid, Long id) {
+    StepImportBatch batch = mapper.batch(uid, id);
+    if (batch == null) throw ApiException.missing();
+    batch.rows = "PREVIEW".equals(batch.status) ? mapper.rows(id) : List.of();
+    for (StepImportRow row : batch.rows) {
+      if (row.valid) includePreviewTime(batch, LocalDateTime.parse(row.startTime), LocalDateTime.parse(row.endTime));
+    }
+    return batch;
+  }
 
   public Page<Workout> workouts(Long uid, Requests.SleepQuery q) {
     return new Page<>(mapper.workouts(uid, q, (q.page - 1L) * q.pageSize), mapper.workoutCount(uid, q), q.page, q.pageSize);

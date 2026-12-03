@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { Download, Upload } from "@lucide/vue";
 import { api, ApiError, errorMessage, json } from "../api";
 import { downloadImportTemplate, getImportTemplate } from "../import-template";
@@ -19,6 +19,7 @@ const preview = ref<StepImportPreview | null>(null),
   result = ref<StepImportBatch | null>(null);
 const batches = ref<StepImportBatch[]>([]),
   previewPage = ref(1);
+const previewTitle = ref<HTMLElement>();
 const previewBusy = ref(false),
   confirmBusy = ref(false),
   historyLoading = ref(false);
@@ -139,6 +140,27 @@ async function confirm() {
     confirmBusy.value = false;
   }
 }
+async function resume(id: number) {
+  previewBusy.value = true;
+  resetPreview();
+  try {
+    const batch = await api<StepImportPreview>(`/activity/step-imports/${id}`);
+    if (batch.status === "CONFIRMED") {
+      result.value = batch;
+      emit("imported");
+      await loadHistory();
+      return;
+    }
+    preview.value = batch;
+    previewPage.value = 1;
+    await nextTick();
+    previewTitle.value?.focus();
+  } catch (cause) {
+    previewError.value = errorMessage(cause);
+  } finally {
+    previewBusy.value = false;
+  }
+}
 onMounted(loadHistory);
 </script>
 <template>
@@ -220,7 +242,7 @@ onMounted(loadHistory);
     <section v-if="preview" class="import-preview" aria-label="步数导入预览">
       <div class="section-heading">
         <div>
-          <h3>批次 #{{ preview.id }} · {{ formatText[preview.importFormat] }}</h3>
+          <h3 ref="previewTitle" tabindex="-1">批次 #{{ preview.id }} · {{ formatText[preview.importFormat] }}</h3>
           <p>
             共 {{ preview.totalRows }} 行 · 有效 {{ preview.validRows }} · 无效
             {{ preview.invalidRows }} · 重复
@@ -335,7 +357,12 @@ onMounted(loadHistory);
                 <p class="small">{{ formatText[batch.importFormat] }}</p>
                 <p class="small">{{ batch.createdAt.replace("T", " ") }}</p>
               </td>
-              <td>{{ statusText[batch.status] || batch.status }}</td>
+              <td>
+                <button v-if="batch.status === 'PREVIEW'" type="button" class="secondary" :disabled="busy" @click="resume(batch.id)">
+                  继续核对
+                </button>
+                <span v-else>{{ statusText[batch.status] || batch.status }}</span>
+              </td>
               <td>{{ batch.totalRows }}</td>
               <td>
                 {{ batch.validRows }} / {{ batch.invalidRows }} /

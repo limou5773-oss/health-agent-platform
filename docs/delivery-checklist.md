@@ -28,7 +28,7 @@
 | US01 用户与个人中心 | 已完成 | 注册、JWT 登录、退出、资料和密码修改、账号状态及统一鉴权。[账号入口](../backend/src/main/java/com/health/api/AccountController.java) · [鉴权入口](../backend/src/main/java/com/health/security/AuthInterceptor.java) | AC01，另验收 JWT 签发和拒绝项 |
 | US02 健康档案 | 已完成 | 管理档案字段、最近保存时间、可用时间、限制与授权，供计划生成读取。[档案及授权](ai-data-permissions.md) | AC16，另核对档案选填与计划使用 |
 | US03 多源数据接入 | 部分完成 | 手动、CSV、苹果健康 XML/ZIP 与 Mi Fitness 导出的睡眠、步数、心率、体重均有入口。华为运动健康支持专业睡眠明细。真实样本验收未记录。[设备导入](wearable-import.md) | AC02、AC17，另验收真实导出文件 |
-| US04 导入与质量管理 | 已完成 | 下载模板、预览指标和时间范围、提示错误、确认、防重复和查询批次。[睡眠导入](apple-health-import.md) · [体重和心率导入](measurement-imports.md) | AC02、AC03、AC04 |
+| US04 导入与质量管理 | 已完成 | 下载模板、预览指标和时间范围、提示错误、确认、防重复，并从历史继续核对待确认批次。[设备导入](wearable-import.md) · [步数导入](activity-management.md) · [体重和心率导入](measurement-imports.md) | AC02、AC03、AC04，另核对刷新后恢复 |
 | US05 健康数据中心 | 已完成 | 时间线按日期、指标和来源查询，可按范围导出和删除。睡眠、步数、体重、心率更正保留来源和标记。[时间线](timeline.md) · [个人数据导出](personal-data-export.md) | AC01、AC14，另核对导出范围 |
 | US06 综合健康看板 | 已完成 | 显示七项指标、筛选、趋势、单位、覆盖、数据截止时间和睡眠达标天数。[健康看板](health-dashboard.md) | AC02、AC17 |
 | US07 睡眠管理 | 已完成 | 按醒来日期归档，合并睡眠区间，支持作息统计、近 7 天及近 30 天统计和基线对比。[健康看板](health-dashboard.md) · [基线](baseline-analysis.md) | AC02、AC05 |
