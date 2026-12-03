@@ -77,7 +77,7 @@
 | NF02 敏感信息 | 已完成 | 账号密码散列，密钥从服务端环境读取，公开配置为占位项。[账号服务](../backend/src/main/java/com/health/service/impl/AccountServiceImpl.java) · [环境示例](../.env.example) | AC19、AC20，核对实际配置与日志 |
 | NF03 文件安全 | 已完成 | 限制记录数、文件大小、格式和 ZIP 条目，支持范围按文件类型声明。[导入限制](wearable-import.md) · [苹果健康导入](apple-health-import.md) | AC03，另用边界文件核对拒绝原因 |
 | NF04 数据一致性 | 已完成 | 关联写入通过业务事务维护，提醒以已确认计划和事件去重规则调度。[任务确认](api-contract.md) · [调度规则](notifications.md) · [建表脚本](../database/schema.sql) | AC04、AC08、AC10、AC12、AC13 |
-| NF05 查询性能 | 部分完成 | 列表和统计查询已实现。规定基线下的列表与统计 P95 尚无实测。[建表及索引](../database/schema.sql) | AC20 |
+| NF05 查询性能 | 部分完成 | 列表和统计查询已实现。时间线分页总数按事件类型先计数再汇总。规定基线下的列表与统计 P95 尚无实测。[建表及索引](../database/schema.sql) · [时间线](timeline.md) | AC20 |
 | NF06 任务响应 | 部分完成 | 创建返回可查询编号，配置调用超时，已采集首步和累计耗时。创建接口 P95 尚无实测。[运行统计](runtime-stats.md) · [系统设置](system-settings.md) | AC20 |
 | NF07 恢复与取消 | 已完成 | 失败分类、手动重试、检查点恢复和状态校验。[任务接口](api-contract.md) | AC10、AC11、AC18 |
 | NF08 可追溯性 | 已完成 | 关联任务编号、步骤、查询范围、确认和产物，后台审计有独立投影。[任务审计](task-audit.md) | AC05、AC10、AC15、AC19 |

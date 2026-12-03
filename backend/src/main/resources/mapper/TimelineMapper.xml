@@ -7,11 +7,18 @@
     </if>
   </sql>
 
-  <!-- Each branch scopes its original table before pagination. Detail JSON is selected only by ID. -->
+  <sql id="eventProjection">
+    <choose>
+      <when test="project">e.id</when>
+      <otherwise>COUNT(*) AS event_count</otherwise>
+    </choose>
+  </sql>
+
+  <!-- Each branch scopes its original table before pagination or counting. Detail JSON is selected only by ID. -->
   <sql id="eventRows">
     <trim suffixOverrides="UNION ALL">
       <if test="eventType == null or eventType.name() == 'SLEEP'">
-        SELECT e.id
+        SELECT <include refid="eventProjection"/>
         <if test="project">
           , _utf8mb4'SLEEP' COLLATE utf8mb4_0900_bin AS type
           , e.sleep_date AS event_date, e.end_time AS occurred_at
@@ -42,7 +49,7 @@
         UNION ALL
       </if>
       <if test="eventType == null or eventType.name() == 'STEPS'">
-        SELECT e.id
+        SELECT <include refid="eventProjection"/>
         <if test="project">
           , _utf8mb4'STEPS' COLLATE utf8mb4_0900_bin AS type
           , e.activity_date AS event_date, e.end_time AS occurred_at
@@ -69,7 +76,7 @@
         UNION ALL
       </if>
       <if test="eventType == null or eventType.name() == 'WORKOUT'">
-        SELECT e.id
+        SELECT <include refid="eventProjection"/>
         <if test="project">
           , _utf8mb4'WORKOUT' COLLATE utf8mb4_0900_bin AS type
           , e.activity_date AS event_date, e.start_time AS occurred_at
@@ -102,7 +109,7 @@
         UNION ALL
       </if>
       <if test="eventType == null or eventType.name() == 'MEAL'">
-        SELECT e.id
+        SELECT <include refid="eventProjection"/>
         <if test="project">
           , _utf8mb4'MEAL' COLLATE utf8mb4_0900_bin AS type
           , DATE(e.consumed_at) AS event_date, e.consumed_at AS occurred_at
@@ -134,7 +141,7 @@
         UNION ALL
       </if>
       <if test="eventType == null or eventType.name() == 'WATER'">
-        SELECT e.id
+        SELECT <include refid="eventProjection"/>
         <if test="project">
           , _utf8mb4'WATER' COLLATE utf8mb4_0900_bin AS type
           , DATE(e.consumed_at) AS event_date, e.consumed_at AS occurred_at
@@ -158,7 +165,7 @@
         UNION ALL
       </if>
       <if test="eventType == null or eventType.name() == 'WEIGHT'">
-        SELECT e.id
+        SELECT <include refid="eventProjection"/>
         <if test="project">
           , _utf8mb4'WEIGHT' COLLATE utf8mb4_0900_bin AS type
           , DATE(e.measured_at) AS event_date, e.measured_at AS occurred_at
@@ -183,7 +190,7 @@
         UNION ALL
       </if>
       <if test="eventType == null or eventType.name() == 'HEART_RATE'">
-        SELECT e.id
+        SELECT <include refid="eventProjection"/>
         <if test="project">
           , _utf8mb4'HEART_RATE' COLLATE utf8mb4_0900_bin AS type
           , DATE(e.measured_at) AS event_date, e.measured_at AS occurred_at
@@ -207,7 +214,7 @@
         UNION ALL
       </if>
       <if test="eventType == null or eventType.name() == 'DIARY'">
-        SELECT e.id
+        SELECT <include refid="eventProjection"/>
         <if test="project">
           , _utf8mb4'DIARY' COLLATE utf8mb4_0900_bin AS type
           , DATE(e.recorded_at) AS event_date, e.recorded_at AS occurred_at
@@ -236,7 +243,7 @@
         UNION ALL
       </if>
       <if test="eventType == null or eventType.name() == 'CHECKIN'">
-        SELECT e.id
+        SELECT <include refid="eventProjection"/>
         <if test="project">
           , _utf8mb4'CHECKIN' COLLATE utf8mb4_0900_bin AS type
           , DATE(e.checked_at) AS event_date, e.checked_at AS occurred_at
@@ -267,7 +274,7 @@
         UNION ALL
       </if>
       <if test="eventType == null or eventType.name() == 'PLAN_CREATED'">
-        SELECT e.id
+        SELECT <include refid="eventProjection"/>
         <if test="project">
           , _utf8mb4'PLAN_CREATED' COLLATE utf8mb4_0900_bin AS type
           , DATE(e.created_at) AS event_date, e.created_at AS occurred_at
@@ -299,7 +306,7 @@
         UNION ALL
       </if>
       <if test="eventType == null or eventType.name() == 'PLAN_STATUS'">
-        SELECT e.id
+        SELECT <include refid="eventProjection"/>
         <if test="project">
           , _utf8mb4'PLAN_STATUS' COLLATE utf8mb4_0900_bin AS type
           , DATE(e.changed_at) AS event_date, e.changed_at AS occurred_at
@@ -346,7 +353,7 @@
     <bind name="project" value="false"/>
     <bind name="detail" value="false"/>
     <bind name="byId" value="false"/>
-    SELECT COUNT(*) FROM (<include refid="eventRows"/>) AS timeline
+    SELECT SUM(event_count) FROM (<include refid="eventRows"/>) AS timeline
   </select>
 
   <select id="event" resultType="com.health.model.TimelineModels$Event">
