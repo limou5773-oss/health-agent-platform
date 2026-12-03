@@ -120,10 +120,10 @@ Agent须同时具备档案AI授权、任务includeDiary=true和日记agentAllowe
 - POST /agent/tasks/interpret {goal} → 200，返回可空的 `kind`、分析起止日期、计划起止日期及补问。需本人 JWT 及 AI 总授权。仅在用户主动点击识别时向模型发送目标文本和档案时区下的当天日期。用户可编辑结果，实际创建仍使用独立接口和相应指标授权。识别过程不创建任务、检查点或正式计划。
 - `ACTIVITY_PLAN` 使用同一创建接口，要求 AI 总授权及活动授权，填写实际执行日期 `planStartDate`、`planEndDate`，可指定 `stepSource`、`workoutSource`。内部 `get_combined_statistics` 只提供这两项活动指标。来源冲突时可用原任务补充接口重选；草稿、确认、版本和正式计划沿用既有接口。
 - COMBINED 任务创建及详情支持 `stepSource`、`workoutSource`、`weightSource`、`heartRateSource`。各字段可选，最长 100 字符。仅保存已授权指标的筛选值，追问沿用父任务的来源。
-- 等待补充的非追问 COMBINED 任务可通过 `POST /agent/tasks/{id}/input` 更新这些筛选值。空值保留当前选择，恢复后重新执行统计。
+- 等待补充的非追问 COMBINED 任务可通过 `POST /agent/tasks/{id}/input` 更新这些筛选值。空值保留当前选择。
 - GET /agent/tasks → 当前用户TaskDetail概要数组（最多50条，按创建倒序）。
 - GET /agent/tasks/{id} → TaskDetail。
-- POST /agent/tasks/{id}/input {input,sourceName?,startDate?,endDate?} → 202 TaskDetail，待补充时继续同一任务。来源冲突由用户选择来源。非追问任务可同时提交两项日期，在当前分析范围内选取较短的区间。Java 保留任务编号和计划执行日期，清除旧范围的步骤、统计及 Python 检查点，再用新范围和本次补充执行。
+- POST /agent/tasks/{id}/input {input,sourceName?,stepSource?,workoutSource?,weightSource?,heartRateSource?,startDate?,endDate?} → 202 TaskDetail，待补充时继续同一任务。来源冲突由用户选择来源。非追问任务可同时提交两项日期，在当前分析范围内选取较短的区间。实际更换来源或缩短日期时，Java 保留任务编号和计划执行日期，清除旧范围的步骤、统计及 Python 检查点，再用新范围和本次补充执行。
 - GET /agent/tasks/{id} 的 `knowledgeEvidence` 保存任务实际检索匹配条数及采用的引用，`publishedReferenceIds` 反映当前发布状态。知识检索无命中时 `matchedCount` 为 0。资料编号从本任务工具返回值核对，采用引用的出处与版本按生成时保存。
 - PUT /agent/tasks/{id}/draft {version,title,reason,startDate,endDate,items} → TaskDetail，编辑只改草稿并递增版本，须WAITING_CONFIRMATION。
 - POST /agent/tasks/{id}/confirm {version,operationId} → {planId,taskId,status:"COMPLETED"}。锁任务行，校验有效草稿版本，同一任务最多一份正式计划，重复确认返回同份计划，旧版本409。

@@ -235,9 +235,37 @@ public class TaskServiceImpl implements TaskService {
       if (t.parentTaskId != null) throw ApiException.conflict("追问沿用原任务的分析日期");
       if (r.startDate().isBefore(t.startDate) || r.endDate().isAfter(t.endDate))
         throw new ApiException(400, "ANALYSIS_RANGE_EXPANDED", "只能在当前范围内缩短分析日期");
-      mapper.deleteSteps(t.id);
       t.startDate = r.startDate();
       t.endDate = r.endDate();
+    }
+    boolean scopeChanged = narrowed;
+    if (t.parentTaskId == null && profile.aiSleep && !Task.activityOnly(t.kind)
+        && r.sourceName() != null && !r.sourceName().isBlank()) {
+      scopeChanged |= !Objects.equals(t.sourceName, r.sourceName());
+      t.sourceName = r.sourceName();
+    }
+    if (t.parentTaskId == null && Task.usesCombinedStatistics(t.kind)) {
+      if (profile.aiActivity && r.stepSource() != null && !r.stepSource().isBlank()) {
+        scopeChanged |= !Objects.equals(t.stepSource, r.stepSource());
+        t.stepSource = r.stepSource();
+      }
+      if (profile.aiActivity && r.workoutSource() != null && !r.workoutSource().isBlank()) {
+        scopeChanged |= !Objects.equals(t.workoutSource, r.workoutSource());
+        t.workoutSource = r.workoutSource();
+      }
+    }
+    if (t.parentTaskId == null && "COMBINED".equals(t.kind)) {
+      if (profile.aiWeight && r.weightSource() != null && !r.weightSource().isBlank()) {
+        scopeChanged |= !Objects.equals(t.weightSource, r.weightSource());
+        t.weightSource = r.weightSource();
+      }
+      if (profile.aiHeartRate && r.heartRateSource() != null && !r.heartRateSource().isBlank()) {
+        scopeChanged |= !Objects.equals(t.heartRateSource, r.heartRateSource());
+        t.heartRateSource = r.heartRateSource();
+      }
+    }
+    if (scopeChanged) {
+      mapper.deleteSteps(t.id);
       t.statisticsJson = null;
       t.knowledgeEvidenceJson = null;
       t.answer = null;
@@ -245,23 +273,13 @@ public class TaskServiceImpl implements TaskService {
     }
     t.pendingInput = r.input();
     t.operationId = UUID.randomUUID().toString();
-    if (t.parentTaskId == null && profile.aiSleep && !Task.activityOnly(t.kind)
-        && r.sourceName() != null && !r.sourceName().isBlank())
-      t.sourceName = r.sourceName();
-    if (t.parentTaskId == null && Task.usesCombinedStatistics(t.kind)) {
-      if (profile.aiActivity && r.stepSource() != null && !r.stepSource().isBlank()) t.stepSource = r.stepSource();
-      if (profile.aiActivity && r.workoutSource() != null && !r.workoutSource().isBlank()) t.workoutSource = r.workoutSource();
-    }
-    if (t.parentTaskId == null && "COMBINED".equals(t.kind)) {
-      if (profile.aiWeight && r.weightSource() != null && !r.weightSource().isBlank()) t.weightSource = r.weightSource();
-      if (profile.aiHeartRate && r.heartRateSource() != null && !r.heartRateSource().isBlank()) t.heartRateSource = r.heartRateSource();
-    }
     t.status = "QUEUED";
     t.question = null;
     t.error = null;
     mapper.update(t);
-    if (narrowed) deleteCheckpoint(t.id);
-    afterCommit(() -> run(id, narrowed ? "NARROW" : "INPUT"));
+    if (scopeChanged) deleteCheckpoint(t.id);
+    String action = scopeChanged ? "NARROW" : "INPUT";
+    afterCommit(() -> run(id, action));
     return hydrate(t);
   }
 

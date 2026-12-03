@@ -32,7 +32,10 @@ const conflicts = computed(() => {
 const sourceChanges = computed(() => Object.fromEntries(conflicts.value
   .filter(({ key }) => selectedSources.value[key])
   .map(({ key }) => [sourceFields[key], selectedSources.value[key]])));
-const hasSourceChanges = computed(() => Object.keys(sourceChanges.value).length > 0);
+const hasSourceChanges = computed(() =>
+  (!!sourceName.value && sourceName.value !== task.value?.sourceName) ||
+  Object.keys(sourceChanges.value).length > 0,
+);
 const dateRange = ref<{ startDate: string; endDate: string } | null>(null);
 const hasNarrowerRange = computed(() => {
   const range = dateRange.value;
@@ -327,10 +330,12 @@ onUnmounted(() => {
                   :max="task.endDate" required :disabled="busy" />
               </label>
             </div>
-            <p class="footnote">提交后按新日期重新取数，之前的统计和执行记录会被清除。</p>
             <button type="button" class="secondary" :disabled="busy" @click="dateRange = null">保持当前日期</button>
           </div>
         </div>
+        <p v-if="hasSourceChanges || hasNarrowerRange" class="footnote">
+          提交后按新的来源和日期重新取数，之前的统计和执行记录会被清除。
+        </p>
         <button :disabled="busy">补充并继续</button>
       </form>
       <section v-if="task.answer" class="answer-section">
