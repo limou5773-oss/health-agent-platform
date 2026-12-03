@@ -4,7 +4,7 @@
 
 ## 测量与统计
 
-- 记录字段：measuredAt（档案时区ISO本地时间，秒精度）、weightKg（正数，最多4位整数、3位小数）、sourceName（必填，最多100字符）、note（必传字符串，允许空串，最多1000字符）。输入及返回只使用千克kg，不猜测或自动换算斤、磅。实际测量时间与createdAt、updatedAt分别保存。
+- 记录字段：measuredAt（档案时区ISO本地时间，秒精度）、weightKg（正数，最多4位整数、3位小数）、sourceName（必填，最多100字符）、note（必传字符串，允许空串，最多1000字符）。手动录入可明确选择千克或斤。选斤时按 1 斤等于 0.5 千克换算，切换单位会显示同一重量的等值数。接口、保存、统计和体重目标统一使用千克。实际测量时间与createdAt、updatedAt分别保存。
 - 同日多次测量均保留。唯一身份为用户、measuredAt、sourceName；同来源同秒更正体重须修改原记录。来源按精确字符比较，数据库使用现有MySQL 8.0.17+的utf8mb4_0900_bin。保留唯一约束、用户范围索引和写事务。
 - 每日代表值固定为当日测量时间最晚的一条，排序键measuredAt、id，均降序；保留当天原始记录条数及完整代表记录。不同来源在同秒测量视为来源冲突，未选sourceName的统计返回409 SOURCE_SELECTION_REQUIRED，用户明确选择后计算；不同时间的测量可以参与统一每日代表值选择，不平均不同测量。
 - 统计日期必填，最多366天。缺失日期representative=null；averageKg按有记录日期的代表值计算，四舍五入至3位小数。coverageRate按有记录日期计算。recordCount为原始测量条数，validDays为有代表值的天数，dataCutoff为范围内最新测量时间。

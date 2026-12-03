@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref } from "vue";
+import { computed, reactive, ref } from "vue";
 import { api, errorMessage, json } from "../api";
 import type { WeightRecord } from "../types";
 
@@ -7,9 +7,17 @@ const props = defineProps<{ record: WeightRecord | null; sources: string[] }>();
 const emit = defineEmits<{ saved: []; close: []; busy: [value: boolean] }>();
 const form = reactive({
   measuredAt: props.record?.measuredAt ?? "",
-  weightKg: props.record ? String(props.record.weightKg) : "",
+  weightKg: props.record?.weightKg ?? ("" as number | ""),
   sourceName: props.record?.sourceName ?? "",
   note: props.record?.note ?? "",
+});
+const unit = ref<"kg" | "jin">("kg");
+const isJin = computed(() => unit.value === "jin");
+const measurement = computed({
+  get: () => form.weightKg === "" || !isJin.value ? form.weightKg : form.weightKg * 2,
+  set: (value: number | "") => {
+    form.weightKg = value === "" || !isJin.value ? value : value / 2;
+  },
 });
 const busy = ref(false),
   error = ref("");
@@ -26,7 +34,6 @@ async function save() {
           form.measuredAt.length === 16
             ? `${form.measuredAt}:00`
             : form.measuredAt,
-        weightKg: Number(form.weightKg),
       }),
     );
     emit("saved");
@@ -58,18 +65,25 @@ async function save() {
           :disabled="busy"
         />
       </label>
-      <label
-        >体重（kg）
+      <label>
+        录入单位
+        <select v-model="unit" :disabled="busy">
+          <option value="kg">千克（kg）</option>
+          <option value="jin">斤</option>
+        </select>
+      </label>
+      <label>
+        体重（{{ isJin ? "斤" : "kg" }}）
         <input
-          v-model="form.weightKg"
+          v-model.number="measurement"
           type="number"
-          min="0.001"
-          max="9999.999"
-          step="0.001"
+          :min="isJin ? 0.002 : 0.001"
+          :max="isJin ? 19999.998 : 9999.999"
+          :step="isJin ? 0.002 : 0.001"
           required
           :disabled="busy"
         />
-        <span class="field-hint">请填写实际测量的千克数，最多 3 位小数。</span>
+        <span class="field-hint">{{ isJin ? "按 1 斤 = 0.5 kg 换算保存。" : "最多填写 3 位小数。" }}</span>
       </label>
       <label class="span-all"
         >记录来源
