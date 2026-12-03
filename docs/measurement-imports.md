@@ -17,6 +17,6 @@
 
 上传时可额外指定 `format=APPLE_HEALTH`，读取苹果健康 `export.xml` 或导出 ZIP。体重读取 BodyMass（kg、lb），心率读取 HeartRate（count/min），统一保存至三位小数。测量时刻取原始 startDate，转换到档案时区，并在备注保留原时刻和值。夏令时重叠时刻须改用 UTC 档案时区。预览显示跳过的其他指标条数。所选指标存在格式、单位或冲突错误时，整批提示问题位置。原始文件单次上限 100 MB，ZIP 展开总量上限 500 MB，所选指标上限 10000 条。
 
-心率预览也支持 `format=MI_FITNESS`。接口接收健康明细 CSV，页面支持在浏览器从导出 ZIP 提取该 CSV。文件有多个设备时，接口先返回 `MI_FITNESS_SOURCE_REQUIRED` 和 `details.sourceIds`，重新提交时指定 `miFitnessSid`。批次记录所选设备的有效心率行数，以及其他设备、其他指标和零值占位的跳过数。心率值校验、同来源同秒去重和冲突提示沿用现有测量规则。字段与限制见[可穿戴设备导入](wearable-import.md)。
+体重和心率预览也支持 `format=MI_FITNESS`。接口接收健康明细 CSV，页面支持在浏览器从导出 ZIP 提取该 CSV。文件有多个设备来源时，接口先返回 `MI_FITNESS_SOURCE_REQUIRED` 和 `details.sourceIds`，重新提交时指定 `miFitnessSid`。批次记录所选来源的测量行数，以及其他来源、其他指标和零值占位的跳过数。数值校验、同来源同秒去重和冲突提示沿用现有测量规则。字段与限制见[可穿戴设备导入](wearable-import.md)。
 
 已有库在 023 之后执行 `database/migrations/030_apple_measurement_import.sql`。新库使用最新 schema。批次与预览行通过 `batch_id` 逻辑关联。

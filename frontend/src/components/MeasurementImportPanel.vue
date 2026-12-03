@@ -170,7 +170,7 @@ onMounted(loadHistory);
     </div>
     <p v-if="format === 'CSV'" class="muted">使用 UTF-8，测量时间按档案时区填写，如 2026-01-01T08:00:00。{{ metric }}单位为{{ unit }}。</p>
     <p v-else-if="format === 'APPLE_HEALTH'" class="muted">选择苹果健康的 export.xml 或导出 ZIP。本次仅读取{{ metric }}，原时间转换到档案时区。</p>
-    <p v-else class="muted">选择小米运动健康导出的 ZIP 或健康明细 CSV。测量时间转换到档案时区。</p>
+    <p v-else class="muted">选择小米运动健康导出的 ZIP 或健康明细 CSV。本次仅读取{{ metric }}，测量时间转换到档案时区。</p>
     <p v-if="templateNote" class="prose muted">{{ templateNote }}</p>
     <p v-if="templateError" class="feedback error" role="alert">{{ templateError }}</p>
     <form class="filter-bar" @submit.prevent="file && upload(file)">
@@ -178,7 +178,7 @@ onMounted(loadHistory);
         <select v-model="format" :disabled="busy">
           <option value="CSV">通用 CSV</option>
           <option value="APPLE_HEALTH">苹果健康 XML / ZIP</option>
-          <option v-if="props.module === 'heart-rate'" value="MI_FITNESS">Mi Fitness CSV / ZIP</option>
+          <option value="MI_FITNESS">Mi Fitness CSV / ZIP</option>
         </select>
       </label>
       <label>选择文件

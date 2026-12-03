@@ -10,7 +10,7 @@ import com.health.model.MeasurementImportModels.*;
 import com.health.service.MeasurementImportService;
 import com.health.service.AccountService;
 import com.health.service.AppleHealthExportReader;
-import com.health.service.MiFitnessHeartRateImporter;
+import com.health.service.MiFitnessMeasurementImporter;
 import jakarta.validation.Validator;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -43,10 +43,10 @@ public class MeasurementImportServiceImpl implements MeasurementImportService {
   private final Validator validator;
   private final AccountService accounts;
   private final AppleHealthExportReader apple;
-  private final MiFitnessHeartRateImporter miFitness;
+  private final MiFitnessMeasurementImporter miFitness;
 
   public MeasurementImportServiceImpl(MeasurementImportMapper mapper, TaskMapper tasks, Validator validator,
-      AccountService accounts, AppleHealthExportReader apple, MiFitnessHeartRateImporter miFitness) {
+      AccountService accounts, AppleHealthExportReader apple, MiFitnessMeasurementImporter miFitness) {
     this.mapper = mapper;
     this.tasks = tasks;
     this.validator = validator;
@@ -140,11 +140,9 @@ public class MeasurementImportServiceImpl implements MeasurementImportService {
 
   @Transactional
   public Preview previewMiFitness(Long userId, Metric metric, MultipartFile file, String requestedSid) {
-    if (metric != Metric.HEART_RATE)
-      throw new ApiException(400, "UNSUPPORTED_IMPORT_FORMAT", "Mi Fitness 明细仅支持心率导入");
     var profile = accounts.profile(userId);
     if (profile == null) throw new ApiException(401, "ACCOUNT_UNAVAILABLE", "账号不可用");
-    var parsed = miFitness.parse(file, ZoneId.of(profile.timezone), requestedSid);
+    var parsed = miFitness.parse(file, metric, ZoneId.of(profile.timezone), requestedSid);
     Batch batch = new Batch();
     batch.importFormat = "MI_FITNESS";
     batch.totalRows = parsed.rows().size();
