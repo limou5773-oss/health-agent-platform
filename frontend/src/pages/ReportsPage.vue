@@ -244,6 +244,7 @@ onUnmounted(() => {
           <SleepSummary
             v-if="report.reportType === 'SLEEP' && report.statistics"
             :statistics="report.statistics"
+            link-records
           />
           <HealthReportSummary
             v-if="(report.reportType === 'HEALTH_WEEK' || report.reportType === 'HEALTH_MONTH') && report.statistics"

@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { SleepStatistics } from "../types";
-const props = defineProps<{ statistics: SleepStatistics }>();
+const props = defineProps<{ statistics: SleepStatistics; linkRecords?: boolean }>();
+const recordSources = computed(() => {
+  const { sources, sourceName } = props.statistics;
+  return sources?.length ? sources : [sourceName];
+});
 const maxHours = computed(() =>
   Math.max(
     8,
@@ -74,6 +78,15 @@ const number = (value: number) =>
       <p v-else-if="statistics.sourceName" class="small muted">
         来源筛选 {{ statistics.sourceName }}
       </p>
+      <div v-if="linkRecords && statistics.validDays" class="actions report-screen-only">
+        <RouterLink v-for="sourceName in recordSources" :key="sourceName ?? ''" class="text-link small"
+          :to="{ path: '/timeline', query: {
+            type: 'SLEEP', startDate: statistics.startDate, endDate: statistics.endDate,
+            sourceName: sourceName ?? undefined,
+          } }">
+          查看同周期睡眠记录<span v-if="sourceName"> · {{ sourceName }}</span>
+        </RouterLink>
+      </div>
       <div v-if="!statistics.validDays" class="notice empty">
         <strong>这个时间段还没有睡眠记录</strong>
         <p>录入或导入数据后，趋势将在这里呈现。</p>

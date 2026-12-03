@@ -354,6 +354,7 @@ onUnmounted(() => {
       <SleepSummary
         v-else-if="task.statistics"
         :statistics="task.statistics"
+        link-records
       /><DraftEditor
         v-if="task.status === 'WAITING_CONFIRMATION' && task.draft"
         :key="task.draft.version"
