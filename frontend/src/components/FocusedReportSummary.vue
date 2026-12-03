@@ -28,7 +28,8 @@ const periods = computed(() => [
       <RouterLink v-if="linkRecords && period.sources.length" class="text-link small report-screen-only" :to="{ path: '/timeline', query: {
         startDate: period.statistics.startDate, endDate: period.statistics.endDate,
         type: snapshot.metric, sourceName: snapshot.sourceName ?? undefined,
-      } }">{{ snapshot.metric === "WORKOUT" ? "查看周期内开始的运动" : "查看周期原始记录" }}</RouterLink>
+        workoutOverlap: snapshot.metric === 'WORKOUT' ? 'true' : undefined,
+      } }">查看周期原始记录</RouterLink>
       <p v-if="period.completionRate === null">该周期无计划任务。</p>
       <p v-else>计划完成 {{ period.completion.completed }} / {{ period.completion.scheduled }}（{{ period.completionRate }}%）</p>
       <details v-if="period.statistics.missingDates.length">

@@ -198,8 +198,9 @@ apply();
               <RouterLink class="text-link small" :to="{ path: '/timeline', query: {
                 startDate: period.startDate, endDate: period.endDate,
                 type: result.metric, sourceName: result.sourceName ?? undefined,
+                workoutOverlap: result.metric === 'WORKOUT' ? 'true' : undefined,
               } }">
-                {{ result.metric === "WORKOUT" ? "查看周期内开始的运动" : "查看原始记录" }}
+                查看原始记录
               </RouterLink>
             </td>
           </tr>

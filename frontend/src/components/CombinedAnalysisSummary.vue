@@ -37,8 +37,9 @@ const series = computed(() => props.statistics.metrics.map(metric => ({
         <div class="actions">
           <RouterLink v-for="source in metric.sources" :key="source" class="text-link small"
             :to="{ path: '/timeline', query: { type: metric.key, sourceName: source,
-              startDate: statistics.startDate, endDate: statistics.endDate } }">
-            {{ source }}{{ metric.key === "WORKOUT" ? " · 周期内开始的运动" : "" }}
+              startDate: statistics.startDate, endDate: statistics.endDate,
+              workoutOverlap: metric.key === 'WORKOUT' ? 'true' : undefined } }">
+            {{ source }}
           </RouterLink>
         </div>
       </li>
