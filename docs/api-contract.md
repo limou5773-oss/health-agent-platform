@@ -123,6 +123,7 @@ Agent须同时具备档案AI授权、任务includeDiary=true和日记agentAllowe
 - 等待补充的非追问 COMBINED 任务可通过 `POST /agent/tasks/{id}/input` 更新这些筛选值。空值保留当前选择。
 - GET /agent/tasks → 当前用户TaskDetail概要数组（最多50条，按创建倒序）。
 - GET /agent/tasks/{id} → TaskDetail。
+- 睡眠统计成功返回零个有效日时，Agent 保留本次覆盖数据，并进入 `WAITING_INPUT`。补录睡眠后可在原任务提交说明，继续查询当前日期和来源。
 - POST /agent/tasks/{id}/input {input,sourceName?,stepSource?,workoutSource?,weightSource?,heartRateSource?,startDate?,endDate?} → 202 TaskDetail，待补充时继续同一任务。来源冲突由用户选择来源。非追问任务可同时提交两项日期，在当前分析范围内选取较短的区间。实际更换来源或缩短日期时，Java 保留任务编号和计划执行日期，清除旧范围的步骤、统计及 Python 检查点，再用新范围和本次补充执行。
 - GET /agent/tasks/{id} 的 `knowledgeEvidence` 保存任务实际检索匹配条数及采用的引用，`publishedReferenceIds` 反映当前发布状态。知识检索无命中时 `matchedCount` 为 0。资料编号从本任务工具返回值核对，采用引用的出处与版本按生成时保存。
 - PUT /agent/tasks/{id}/draft {version,title,reason,startDate,endDate,items} → TaskDetail，编辑只改草稿并递增版本，须WAITING_CONFIRMATION。

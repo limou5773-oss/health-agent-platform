@@ -215,6 +215,13 @@ def build_graph(saver: AsyncSqliteSaver):
                 status="WAITING_INPUT", question="该日期范围包含多个来源，请选择一个来源后继续。",
                 knowledgeEvidence=knowledge_evidence(references, knowledge_searched, []),
             ).model_dump(mode="json")
+        elif statistics is not None and statistics.get("validDays") == 0:
+            result = AgentResult(
+                status="WAITING_INPUT",
+                question="所选日期和来源没有可用的睡眠记录。请补录睡眠记录，或核对日期与来源后继续。",
+                statistics=statistics,
+                knowledgeEvidence=knowledge_evidence(references, knowledge_searched, []),
+            ).model_dump(mode="json")
         return {
             "messages": [ToolMessage(content=json.dumps(observation, ensure_ascii=False),
                                      tool_call_id=call["id"], name=name)],
@@ -318,7 +325,7 @@ def build_graph(saver: AsyncSqliteSaver):
         prompt, completed = pending_tool_batch(state)
         if completed < len(prompt.tool_calls):
             return "tools"
-        return "input" if state["source_required"] else "model"
+        return "input" if state["result"] is not None else "model"
 
     def after_result(state: AgentState) -> str:
         return {"WAITING_INPUT": "input", "WAITING_CONFIRMATION": "confirmation", "COMPLETED": END}[state["result"]["status"]]
