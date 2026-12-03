@@ -77,6 +77,7 @@
           , CONVERT(CONCAT(e.exercise_type, ' · ', e.duration_minutes, ' 分钟') USING utf8mb4) COLLATE utf8mb4_0900_bin AS summary
           <if test="detail">
             , JSON_OBJECT('exerciseType', e.exercise_type,
+                  'repetitions', e.repetitions,
                   'startTime', REPLACE(CAST(e.start_time AS CHAR), ' ', 'T'),
                   'endTime', REPLACE(CAST(e.end_time AS CHAR), ' ', 'T'),
                   'durationMinutes', e.duration_minutes,

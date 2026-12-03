@@ -122,6 +122,6 @@ DIARY_TOOL = tool_schema(
 
 COMBINED_TOOL = tool_schema(
     "get_combined_statistics",
-    "读取任务同期的睡眠、步数、运动、体重与心率逐日统计、单位和覆盖。issue表示来源冲突，该项不参与比较。",
+    "读取任务同期的睡眠、步数、运动、体重与心率逐日统计，以及按运动类型汇总的已记录动作次数。issue表示来源冲突，该项不参与比较。",
     EmptyArguments,
 )

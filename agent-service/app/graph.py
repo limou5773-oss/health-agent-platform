@@ -28,6 +28,7 @@ ANALYZE、PLAN、REPORT必须先查询get_sleep_statistics。COMBINED、ACTIVITY
 ACTIVITY_PLAN的统计依据为实际步数和运动记录。说明采用的来源和记录覆盖，结合用户的目标、可用时间和运动偏好给出安排。
 非综合任务需要核对具体睡眠区间时可用get_sleep_records。工具最多返回20条；返回条数少于totalCount时说明仅查看了最近记录。整周期结论以统计工具为准。
 COMBINED只分析工具返回的已授权指标，按相同日期对齐实际观测，说明来源、单位和覆盖天数。未返回的指标不推断，缺失及来源冲突的指标不参加比较。
+repetitionsByType仅汇总周期内开始且填写了动作次数的运动。recordedSessions是填写次数的记录条数，totalRepetitions是动作次数；未填写的次数未知，不跨运动类型相加。
 同期变化或日记事件只能描述为同时出现，不断言因果。仅在指标的观测日期重合时比较其变化。
 统计只针对任务给出的startDate/endDate及sourceName。缺失日null不是0；说明数据覆盖率和不足。
 睡眠统计的sources列出实际使用的记录来源，sourceName是来源筛选条件。

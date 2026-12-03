@@ -46,6 +46,7 @@ const fields = computed<[string, string][]>(() => {
         ["开始时间", recordTime(details.startTime)],
         ["结束时间", recordTime(details.endTime)],
         ["运动时长", `${nutritionNumber(details.durationMinutes, 4)} 分钟`],
+        ["动作次数", details.repetitions == null ? "未记录" : `${details.repetitions} 次`],
         [
           "关联计划事项",
           details.planItemId === null ? "未关联" : `#${details.planItemId}`,

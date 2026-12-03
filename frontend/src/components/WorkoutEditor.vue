@@ -8,6 +8,7 @@ const props = defineProps<{ record: Workout | null; sources: string[] }>();
 const emit = defineEmits<{ saved: []; close: []; busy: [value: boolean] }>();
 const form = reactive({
   exerciseType: props.record?.exerciseType ?? "",
+  repetitions: props.record?.repetitions ?? ("" as number | ""),
   startTime: props.record?.startTime.slice(0, 19) ?? "",
   endTime: props.record?.endTime.slice(0, 19) ?? "",
   sourceName: props.record?.sourceName ?? "",
@@ -57,7 +58,10 @@ async function save() {
       props.record
         ? `/activity/workouts/${props.record.id}`
         : "/activity/workouts",
-      json(props.record ? "PUT" : "POST", form),
+      json(props.record ? "PUT" : "POST", {
+        ...form,
+        repetitions: form.repetitions === "" ? null : form.repetitions,
+      }),
     );
     emit("saved");
   } catch (cause) {
@@ -91,6 +95,11 @@ onMounted(loadPlanItems);
           placeholder="例如：步行、骑行、力量训练"
           :disabled="busy"
       /></label>
+      <label>
+        动作次数（选填）
+        <input v-model.number="form.repetitions" type="number" min="1" max="2147483647"
+          step="1" placeholder="例如俯卧撑做了 2 次" :disabled="busy" />
+      </label>
       <label
         >来源名称<input
           v-model="form.sourceName"

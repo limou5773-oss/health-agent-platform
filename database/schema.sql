@@ -270,6 +270,7 @@ CREATE TABLE step_import_rows (
 CREATE TABLE workout_records (
  id BIGINT PRIMARY KEY AUTO_INCREMENT, user_id BIGINT NOT NULL,
  exercise_type VARCHAR(50) COLLATE utf8mb4_0900_as_cs NOT NULL,
+ repetitions INT,
  start_time DATETIME NOT NULL, end_time DATETIME NOT NULL, activity_date DATE NOT NULL,
  duration_minutes DECIMAL(16,4) NOT NULL,
  source_name VARCHAR(100) COLLATE utf8mb4_0900_as_cs NOT NULL, note VARCHAR(1000) NOT NULL DEFAULT '',
@@ -277,6 +278,7 @@ CREATE TABLE workout_records (
  UNIQUE KEY uk_workout_identity(user_id,start_time,end_time,exercise_type,source_name),
  KEY ix_workout_user_date(user_id,activity_date), KEY ix_workout_item(plan_item_id),
  CHECK(end_time > start_time), CHECK(duration_minutes > 0),
+ CONSTRAINT ck_workout_repetitions CHECK(repetitions > 0),
  CHECK(activity_date = DATE(start_time))
 );
 

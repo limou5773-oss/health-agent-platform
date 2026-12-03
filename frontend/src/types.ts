@@ -174,6 +174,7 @@ export interface CombinedStatistics {
     sources: string[];
     daily: { date: string; value: number | null }[];
     issue: string | null;
+    repetitionsByType?: WorkoutRepetitions[];
   }[];
   diaryIds: number[];
 }
@@ -397,6 +398,7 @@ export interface StepImportPreview extends StepImportBatch {
 export interface Workout {
   id: number;
   exerciseType: string;
+  repetitions: number | null;
   startTime: string;
   endTime: string;
   activityDate: string;
@@ -410,6 +412,12 @@ export interface Workout {
   planItemActive: boolean;
   createdAt: string;
 }
+interface WorkoutRepetitions {
+  exerciseType: string;
+  totalRepetitions: number;
+  recordedSessions: number;
+}
+
 export interface WorkoutStatistics {
   startDate: string;
   endDate: string;
@@ -420,6 +428,7 @@ export interface WorkoutStatistics {
   totalMinutes: number;
   recordCount: number;
   daily: { date: string; minutes: number | null; recordCount: number }[];
+  repetitionsByType: WorkoutRepetitions[];
 }
 export interface ActivityPlanItem {
   id: number;

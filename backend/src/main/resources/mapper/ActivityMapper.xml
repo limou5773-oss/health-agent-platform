@@ -79,11 +79,11 @@
     ORDER BY start_time,id
   </select>
   <insert id="insertWorkout" useGeneratedKeys="true" keyProperty="id">
-    INSERT INTO workout_records(user_id,exercise_type,start_time,end_time,activity_date,duration_minutes,source_name,note,plan_item_id)
-    VALUES(#{userId},#{exerciseType},#{startTime},#{endTime},#{activityDate},#{durationMinutes},#{sourceName},#{note},#{planItemId})
+    INSERT INTO workout_records(user_id,exercise_type,repetitions,start_time,end_time,activity_date,duration_minutes,source_name,note,plan_item_id)
+    VALUES(#{userId},#{exerciseType},#{repetitions},#{startTime},#{endTime},#{activityDate},#{durationMinutes},#{sourceName},#{note},#{planItemId})
   </insert>
   <update id="updateWorkout">
-    UPDATE workout_records SET exercise_type=#{exerciseType},start_time=#{startTime},end_time=#{endTime},activity_date=#{activityDate},duration_minutes=#{durationMinutes},source_name=#{sourceName},note=#{note},plan_item_id=#{planItemId} WHERE user_id=#{userId} AND id=#{id}
+    UPDATE workout_records SET exercise_type=#{exerciseType},repetitions=#{repetitions},start_time=#{startTime},end_time=#{endTime},activity_date=#{activityDate},duration_minutes=#{durationMinutes},source_name=#{sourceName},note=#{note},plan_item_id=#{planItemId} WHERE user_id=#{userId} AND id=#{id}
   </update>
   <delete id="deleteWorkout">DELETE FROM workout_records WHERE user_id=#{userId} AND id=#{id}</delete>
   <select id="workoutSources" resultType="string">SELECT DISTINCT source_name FROM workout_records WHERE user_id=#{userId} ORDER BY source_name</select>

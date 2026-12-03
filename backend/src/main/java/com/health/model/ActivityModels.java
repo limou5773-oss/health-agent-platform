@@ -25,6 +25,7 @@ public final class ActivityModels {
     public Long id;
     @JsonIgnore public Long userId;
     public String exerciseType;
+    public Integer repetitions;
     public LocalDateTime startTime;
     public LocalDateTime endTime;
     public LocalDate activityDate;
@@ -87,8 +88,9 @@ public final class ActivityModels {
       long validDays, double coverageRate, long totalSteps, Double averageSteps,
       Integer dailyGoal, Long goalDays, LocalDateTime dataCutoff, List<StepDaily> daily) {}
   public record WorkoutDaily(LocalDate date, Double minutes, int recordCount) {}
+  public record WorkoutRepetitions(String exerciseType, long totalRepetitions, long recordedSessions) {}
   public record WorkoutStatistics(
       LocalDate startDate, LocalDate endDate, String sourceName, long periodDays,
       long validDays, double coverageRate, double totalMinutes, int recordCount,
-      List<WorkoutDaily> daily) {}
+      List<WorkoutDaily> daily, List<WorkoutRepetitions> repetitionsByType) {}
 }

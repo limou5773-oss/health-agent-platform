@@ -447,6 +447,7 @@ public class ActivityServiceImpl implements ActivityService {
     Workout record = new Workout();
     record.userId = uid;
     record.exerciseType = request.exerciseType();
+    record.repetitions = request.repetitions() == null ? null : request.repetitions().intValueExact();
     record.startTime = request.startTime();
     record.endTime = request.endTime();
     record.activityDate = record.startTime.toLocalDate();
@@ -520,8 +521,15 @@ public class ActivityServiceImpl implements ActivityService {
       daily.add(new WorkoutDaily(date, round(seconds / 60.0), intervals.size()));
     }
     long period = ChronoUnit.DAYS.between(start, end) + 1;
+    var repetitionsByType = records.stream()
+        .filter(record -> record.repetitions != null && !record.startTime.isBefore(windowStart))
+        .collect(Collectors.groupingBy(record -> record.exerciseType, TreeMap::new,
+            Collectors.summarizingInt(record -> record.repetitions)))
+        .entrySet().stream()
+        .map(entry -> new WorkoutRepetitions(entry.getKey(), entry.getValue().getSum(), entry.getValue().getCount()))
+        .toList();
     return new WorkoutStatistics(start, end, source, period, valid, round(valid * 100.0 / period),
-        round(totalSeconds / 60.0), records.size(), daily);
+        round(totalSeconds / 60.0), records.size(), daily, repetitionsByType);
   }
 
   private record Interval(LocalDateTime start, LocalDateTime end) {}

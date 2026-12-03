@@ -27,6 +27,7 @@ interface TimelineDetails {
   WORKOUT: Pick<
     Workout,
     | "exerciseType"
+    | "repetitions"
     | "startTime"
     | "endTime"
     | "durationMinutes"

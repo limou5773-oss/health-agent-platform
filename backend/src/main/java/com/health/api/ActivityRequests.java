@@ -39,6 +39,7 @@ public final class ActivityRequests {
 
   public record Workout(
       @NotBlank @Size(max = 50) String exerciseType,
+      @Positive @DecimalMax("2147483647") @Digits(integer = 10, fraction = 0) BigDecimal repetitions,
       @NotNull LocalDateTime startTime,
       @NotNull LocalDateTime endTime,
       @NotBlank @Size(max = 100) String sourceName,

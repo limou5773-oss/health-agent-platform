@@ -203,7 +203,10 @@ onMounted(load);
                   record.endTime.replace("T", " ")
                 }}
               </td>
-              <td>{{ number(record.durationMinutes) }} 分钟</td>
+              <td>
+                {{ number(record.durationMinutes) }} 分钟
+                <p v-if="record.repetitions != null" class="small">{{ number(record.repetitions) }} 次动作</p>
+              </td>
               <td class="note-cell">
                 {{ record.sourceName }}
                 <p v-if="record.note" class="small">{{ record.note }}</p>

@@ -28,6 +28,12 @@ const series = computed(() => props.statistics.metrics.map(metric => ({
           <span v-if="metric.recordCount !== null"> · {{ metric.recordCount }} 条记录</span>
           · {{ metric.basis }}
         </p>
+        <ul v-if="metric.repetitionsByType?.length" class="small">
+          <li v-for="item in metric.repetitionsByType" :key="item.exerciseType">
+            {{ item.exerciseType }} · {{ number.format(item.totalRepetitions) }} 次已记录动作
+            （{{ item.recordedSessions }} 条填写了次数的记录）
+          </li>
+        </ul>
         <div class="actions">
           <RouterLink v-for="source in metric.sources" :key="source" class="text-link small"
             :to="{ path: '/timeline', query: { type: metric.key, sourceName: source,

@@ -155,6 +155,12 @@ class CombinedDay(BaseModel):
     value: int | float | None
 
 
+class WorkoutRepetitions(BaseModel):
+    exerciseType: str
+    totalRepetitions: int
+    recordedSessions: int
+
+
 class CombinedMetric(BaseModel):
     key: Literal["SLEEP", "STEPS", "WORKOUT", "WEIGHT", "HEART_RATE"]
     unit: str
@@ -164,6 +170,7 @@ class CombinedMetric(BaseModel):
     sources: list[str]
     daily: list[CombinedDay]
     issue: str | None
+    repetitionsByType: list[WorkoutRepetitions] = Field(default_factory=list)
 
 
 class CombinedStatistics(BaseModel):
