@@ -101,6 +101,14 @@
     WHERE s.user_id=#{userId} AND s.report_enabled AND g.report_enabled
     ON DUPLICATE KEY UPDATE id=notifications.id
   </insert>
+  <update id="invalidateWeightChange">
+    UPDATE notifications
+    SET event_key=CONCAT('weight-deleted:',id),title='来源记录已删除',
+      body='原体重变化消息已失效。',data_cutoff=NULL
+    WHERE user_id=#{userId} AND kind='DATA_CHANGE' AND event_key LIKE 'weight:%'
+      AND (event_key LIKE CONCAT('weight:',#{recordId},':%')
+        OR SUBSTRING_INDEX(event_key,':',-1)=CAST(#{recordId} AS CHAR))
+  </update>
   <insert id="importIssues">
     INSERT INTO notifications(user_id,kind,event_key,title,body,target)
     SELECT s.user_id,'IMPORT_FAILED',CONCAT(IF(#{steps},'steps:','sleep:'),#{batchId}),

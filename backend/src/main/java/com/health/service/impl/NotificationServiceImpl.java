@@ -69,6 +69,11 @@ public class NotificationServiceImpl implements NotificationService {
   }
 
   @Override
+  public void invalidateWeightChange(Long userId, Long recordId) {
+    mapper.invalidateWeightChange(userId, recordId);
+  }
+
+  @Override
   public void importIssues(Long userId, Long batchId, boolean steps, int valid, int invalid) {
     if (invalid > 0) mapper.importIssues(userId, batchId, steps, valid, invalid);
   }

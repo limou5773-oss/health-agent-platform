@@ -9,6 +9,7 @@ import com.health.mapper.PlanMapper;
 import com.health.model.Models.Page;
 import com.health.model.Models.ReportSourceChange;
 import com.health.model.WeightModels.*;
+import com.health.service.NotificationService;
 import com.health.service.WeightService;
 import com.health.service.TaskService;
 import java.math.BigDecimal;
@@ -28,11 +29,13 @@ public class WeightServiceImpl implements WeightService {
   private final WeightMapper mapper;
   private final PlanMapper plans;
   private final TaskService tasks;
+  private final NotificationService notifications;
 
-  public WeightServiceImpl(WeightMapper mapper, PlanMapper plans, TaskService tasks) {
+  public WeightServiceImpl(WeightMapper mapper, PlanMapper plans, TaskService tasks, NotificationService notifications) {
     this.mapper = mapper;
     this.plans = plans;
     this.tasks = tasks;
+    this.notifications = notifications;
   }
 
   public Page<WeightRecord> records(Long uid, Requests.SleepQuery q) {
@@ -76,6 +79,7 @@ public class WeightServiceImpl implements WeightService {
     Identity.requireExisting(mapper.lockUser(uid));
     WeightRecord existing = record(uid, id);
     mapper.deleteRecord(uid, id);
+    notifications.invalidateWeightChange(uid, id);
     LocalDate date = existing.measuredAt.toLocalDate();
     tasks.invalidateCombined(uid, date, date);
     plans.invalidateHealthReports(uid, date, date, ReportSourceChange.DELETED);

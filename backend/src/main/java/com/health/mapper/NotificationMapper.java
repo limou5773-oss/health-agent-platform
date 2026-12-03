@@ -19,6 +19,7 @@ public interface NotificationMapper {
   List<String> activeZones();
   void schedule(@Param("zone") String zone, @Param("localNow") LocalDateTime localNow);
   void reportReady(@Param("userId") Long userId, @Param("reportId") Long reportId);
+  void invalidateWeightChange(@Param("userId") Long userId, @Param("recordId") Long recordId);
   void importIssues(@Param("userId") Long userId, @Param("batchId") Long batchId,
       @Param("steps") boolean steps, @Param("valid") int valid, @Param("invalid") int invalid);
   void importRejected(@Param("userId") Long userId, @Param("kind") Kind kind);

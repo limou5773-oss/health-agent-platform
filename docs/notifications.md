@@ -14,6 +14,8 @@
 
 新生成的单任务打卡提醒打开对应计划，并定位仍有效的任务；任务已被替换时显示该计划的当前安排。
 
+删除体重变化消息所用的任一测量记录时，同一事务清除消息中的测量时间和记录关联，消息显示「来源记录已删除」。已有库执行 `database/migrations/047_clear_deleted_weight_notifications.sql` 处理此前已删除测量对应的消息。
+
 ## 接口与升级
 
 - `GET /api/notifications?page=1&pageSize=20&unreadOnly=false` 返回本人分页消息。

@@ -62,7 +62,7 @@ function saved() {
 async function remove(record: WeightRecord) {
   if (
     !window.confirm(
-      `删除 ${weightTime(record.measuredAt)} 的测量 #${record.id}？`,
+      `删除 ${weightTime(record.measuredAt)} 的测量 #${record.id}？相关体重变化消息中的测量信息也会清除。`,
     )
   )
     return;
