@@ -24,6 +24,10 @@ const reportId = typeof route.query.report === "string" && /^[1-9]\d*$/.test(rou
   ? route.query.report
   : null;
 const reportPlanKind = route.query.plan === "ACTIVITY_PLAN" ? "ACTIVITY_PLAN" : "PLAN";
+function dashboardSource(field: "sourceName" | keyof CombinedTaskSources) {
+  const value = route.query[field];
+  return fromDashboard && typeof value === "string" && value ? value : null;
+}
 const dates = fromDashboard
   ? {
       startDate: typeof startDate === "string" && dateAfter(startDate, 0) === startDate ? startDate : "",
@@ -38,7 +42,7 @@ const form = reactive({
   goal: fromDashboard ? "回顾这段时间的睡眠、步数、运动和体重记录，说明各项指标的变化与记录覆盖情况。" : "",
   kind: (fromDashboard ? "COMBINED" : "ANALYZE") as Task["kind"] | "",
   ...dates,
-  sourceName: "",
+  sourceName: dashboardSource("sourceName") ?? "",
   includeDiary: false,
   planStartDate: dateString(planStart),
   planEndDate: dateString(planEnd),
@@ -50,7 +54,10 @@ const sourceFields = [
   { field: "heartRateSource", label: "心率来源", permission: "aiHeartRate", path: "/heart-rate/sources" },
 ] as const;
 const combinedSources = reactive<CombinedTaskSources>({
-  stepSource: null, workoutSource: null, weightSource: null, heartRateSource: null,
+  stepSource: dashboardSource("stepSource"),
+  workoutSource: dashboardSource("workoutSource"),
+  weightSource: dashboardSource("weightSource"),
+  heartRateSource: dashboardSource("heartRateSource"),
 });
 const sourceOptions = reactive<Partial<Record<keyof CombinedTaskSources, string[]>>>({});
 const sourceError = ref("");

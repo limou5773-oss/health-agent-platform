@@ -38,7 +38,7 @@ const metrics = {
     cutoff: data.dataCutoff,
     note: data.dailyGoal === null ? undefined : `每日目标 ${data.dailyGoal} 步，${data.goalDays} / ${data.validDays} 个有效日达标。`,
   }) },
-  workouts: { label: "运动", unit: "分钟", path: "/activity/workouts", to: "/activity", map: (data: WorkoutStatistics): Summary => ({
+  workouts: { label: "运动", unit: "分钟", path: "/activity/workouts", to: "/activity#activity-workouts", map: (data: WorkoutStatistics): Summary => ({
     points: data.daily.map(day => ({ date: day.date, value: day.minutes })), value: data.validDays ? data.totalMinutes : null,
     label: "累计运动",
   }) },
@@ -47,7 +47,7 @@ const metrics = {
     label: "已记录热量合计", cutoff: data.dataCutoff,
     note: `手动 ${data.manualCaloriesCount} 条，估算 ${data.estimatedCaloriesCount} 条，热量未知 ${data.unknownCaloriesCount} 条。`,
   }) },
-  water: { label: "饮水", unit: "毫升", path: "/nutrition/water", to: "/nutrition", map: (data: WaterStatistics): Summary => ({
+  water: { label: "饮水", unit: "毫升", path: "/nutrition/water", to: "/nutrition#nutrition-water", map: (data: WaterStatistics): Summary => ({
     points: data.daily.map(day => ({ date: day.date, value: day.amountMl })), value: data.averageMl,
     label: "日均饮水", cutoff: data.dataCutoff,
   }) },
@@ -71,7 +71,7 @@ const props = defineProps<{
   recordsRevision?: number;
 }>();
 const metric = computed(() => metrics[props.metric]);
-const source = ref("");
+const source = defineModel<string>("filterSource", { default: "" });
 const selectedSource = computed(() => props.sourceName ?? source.value);
 const sources = ref<string[]>([]);
 const sourceError = ref("");

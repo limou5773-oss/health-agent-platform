@@ -6,6 +6,9 @@ import DashboardMetric from "../components/DashboardMetric.vue";
 const applied = ref(recentRange());
 const range = reactive({ ...applied.value });
 const metrics = ["sleep", "steps", "workouts", "meals", "water", "weight", "heartRate"] as const;
+const sources = reactive({
+  sleep: "", steps: "", workouts: "", meals: "", water: "", weight: "", heartRate: "",
+});
 function apply() {
   applied.value = { ...range };
 }
@@ -19,13 +22,18 @@ function apply() {
         :min="range.startDate" :max="dateAfter(range.startDate, 365)" /></label>
       <button>应用日期范围</button>
       <RouterLink class="button secondary"
-        :to="{ path: '/agent', query: { review: 'combined', ...applied } }">
-        分析看板日期内的记录
+        :to="{ path: '/agent', query: {
+          review: 'combined', ...applied, sourceName: sources.sleep || undefined,
+          stepSource: sources.steps || undefined, workoutSource: sources.workouts || undefined,
+          weightSource: sources.weight || undefined, heartRateSource: sources.heartRate || undefined,
+        } }">
+        分析看板记录
       </RouterLink>
     </form>
   </section>
   <div class="dashboard-grid">
     <DashboardMetric v-for="metric in metrics" :key="metric" :metric="metric"
+      v-model:filter-source="sources[metric]"
       :start-date="applied.startDate" :end-date="applied.endDate" />
   </div>
 </template>
