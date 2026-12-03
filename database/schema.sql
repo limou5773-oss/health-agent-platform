@@ -120,6 +120,7 @@ CREATE TABLE import_issue_counts (
 );
 CREATE TABLE rejected_imports (
  id BIGINT PRIMARY KEY AUTO_INCREMENT, kind ENUM('SLEEP','STEPS','WEIGHT','HEART_RATE') NOT NULL,
+ import_format VARCHAR(20),
  user_id BIGINT NOT NULL, error_code VARCHAR(64) NOT NULL,
  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
  KEY ix_rejected_import_kind(kind,id)

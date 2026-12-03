@@ -9,7 +9,7 @@ import StateNotice from "./StateNotice.vue";
 type Batch = {
   kind: ImportKind; id: number; userId: number; format: string; status: "PREVIEW" | "CONFIRMED" | "REJECTED";
   totalRows: number; validRows: number; invalidRows: number; duplicateRows: number;
-  unsupportedRows: number; insertedRows: number; createdAt: string;
+  skippedRows: number; unsupportedRows: number; insertedRows: number; createdAt: string;
 };
 type Issue = { reason: string; issueRows: number };
 const reasonText: Record<string, string> = {
@@ -26,6 +26,18 @@ const reasonText: Record<string, string> = {
   APPLE_XML_MISSING: "ZIP 缺少导出 XML",
   APPLE_SLEEP_RECORD_LIMIT: "睡眠记录数超限",
   APPLE_ZIP_SIZE_LIMIT: "ZIP 解压大小超限",
+  INVALID_MI_FITNESS_CSV: "Mi Fitness 明细文件无法读取或大小不符",
+  INVALID_MI_FITNESS_HEADER: "Mi Fitness 明细表头不符",
+  MI_FITNESS_SOURCE_NOT_FOUND: "文件中没有所选设备来源的数据",
+  MI_FITNESS_ROW_LIMIT: "Mi Fitness 明细超出单批条数限制",
+  MI_FITNESS_NO_SLEEP: "文件中没有可预览的 Mi Fitness 睡眠明细",
+  MI_FITNESS_NO_STEPS: "文件中没有可预览的 Mi Fitness 步数明细",
+  MI_FITNESS_NO_HEART_RATE: "文件中没有可预览的 Mi Fitness 心率明细",
+  MI_FITNESS_NO_WEIGHT: "文件中没有可预览的 Mi Fitness 体重明细",
+  INVALID_HUAWEI_JSON: "华为运动健康文件无法读取或结构不符",
+  HUAWEI_MULTIPLE_DEVICES: "文件含多个华为睡眠设备来源",
+  HUAWEI_SLEEP_MISSING: "文件中没有华为专业睡眠明细",
+  HUAWEI_ROW_LIMIT: "华为睡眠明细超出单批条数限制",
   UNSUPPORTED_TIME_OFFSET: "跨夏令时或偏移切换",
   UNSUPPORTED_STAGE: "暂不支持的睡眠阶段",
   INVALID_FIELDS: "CSV 列数不符",
@@ -36,7 +48,14 @@ const reasonText: Record<string, string> = {
   STEP_CONFIRM_CONFLICT: "确认时与已有步数记录冲突",
 };
 const status = { PREVIEW: "待确认", CONFIRMED: "已确认", REJECTED: "预览失败" };
+const formatText: Record<string, string> = {
+  CSV: "通用 CSV",
+  APPLE_HEALTH: "苹果健康",
+  MI_FITNESS: "Mi Fitness",
+  HUAWEI_HEALTH: "华为运动健康",
+};
 const kind = ref<ImportKind>("SLEEP");
+const format = ref("");
 const issuesOnly = ref(false);
 const lookupKind = ref("batch");
 const lookupNumber = ref("");
@@ -59,6 +78,7 @@ async function load() {
   error.value = "";
   try {
     const params = new URLSearchParams({ kind: kind.value, issuesOnly: String(issuesOnly.value), page: String(page.value) });
+    if (format.value) params.set("format", format.value);
     if (recordId.value) params.set("recordId", recordId.value);
     const data = await api<Page<Batch>>(`/admin/imports?${params}`);
     if (request === listRequest) list.value = data;
@@ -126,7 +146,7 @@ async function show(batch: Batch) {
     if (request === detailRequest) issueLoading.value = false;
   }
 }
-watch([kind, issuesOnly, recordId, page], load, { immediate: true });
+watch([kind, format, issuesOnly, recordId, page], load, { immediate: true });
 watch(kind, loadTemplate, { immediate: true });
 </script>
 
@@ -137,6 +157,12 @@ watch(kind, loadTemplate, { immediate: true });
       <label>数据类型
         <select v-model="kind" :disabled="saving" @change="page = 1">
           <option v-for="(label, value) in importKindText" :key="value" :value="value">{{ label }}</option>
+        </select>
+      </label>
+      <label>文件格式
+        <select v-model="format" @change="page = 1">
+          <option value="">全部格式</option>
+          <option v-for="(label, value) in formatText" :key="value" :value="value">{{ label }}</option>
         </select>
       </label>
       <label class="checkbox-label"><input v-model="issuesOnly" type="checkbox" @change="page = 1" />只看有问题的批次</label>
@@ -160,13 +186,17 @@ watch(kind, loadTemplate, { immediate: true });
       title="没有符合条件的导入记录" @retry="load" />
     <div v-if="list?.items.length && !loading && !error" class="table-wrap">
       <table>
-        <thead><tr><th>编号</th><th>用户编号</th><th>格式</th><th>状态</th><th>总行</th><th>有效</th><th>无效</th><th>重复</th><th>不支持</th><th>入库</th><th>时间</th><th>问题分类</th></tr></thead>
+        <thead><tr><th>编号</th><th>用户编号</th><th>格式</th><th>状态</th><th>总记录</th><th>有效</th><th>无效</th><th>重复</th><th>跳过</th><th>不支持</th><th>入库</th><th>时间</th><th>问题分类</th></tr></thead>
         <tbody>
           <tr v-for="batch in list.items" :key="batch.id">
             <td>{{ batch.id < 0 ? `失败请求 #${-batch.id}` : `批次 #${batch.id}` }}</td><td>{{ batch.userId }}</td>
-            <td>{{ batch.format }}</td><td>{{ status[batch.status] }}</td>
-            <td>{{ batch.totalRows }}</td><td>{{ batch.validRows }}</td><td>{{ batch.invalidRows }}</td>
-            <td>{{ batch.duplicateRows }}</td><td>{{ batch.unsupportedRows }}</td><td>{{ batch.insertedRows }}</td>
+            <td>{{ formatText[batch.format] ?? batch.format }}</td><td>{{ status[batch.status] }}</td>
+            <td v-if="batch.status === 'REJECTED'" colspan="7">未生成批次</td>
+            <template v-else>
+              <td>{{ batch.totalRows }}</td><td>{{ batch.validRows }}</td><td>{{ batch.invalidRows }}</td>
+              <td>{{ batch.duplicateRows }}</td><td>{{ batch.skippedRows }}</td>
+              <td>{{ batch.unsupportedRows }}</td><td>{{ batch.insertedRows }}</td>
+            </template>
             <td>{{ batch.createdAt.replace("T", " ").slice(0, 19) }}</td>
             <td><button class="secondary" @click="show(batch)">查看</button></td>
           </tr>

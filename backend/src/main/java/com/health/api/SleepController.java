@@ -97,7 +97,7 @@ public class SleepController {
       return service.preview(userId, file, options);
     } catch (ApiException e) {
       if (e.status == 400) {
-        importAdmin.rejected(Kind.SLEEP, userId, e.code);
+        importAdmin.rejected(Kind.SLEEP, userId, options.format, e.code);
         notifications.importRejected(userId, Kind.SLEEP);
       }
       throw e;

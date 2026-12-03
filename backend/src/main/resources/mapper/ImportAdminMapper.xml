@@ -7,7 +7,7 @@
       <when test="kind.name() == 'STEPS'">step_import_batches</when>
       <otherwise>
         (SELECT id,user_id,status,import_format,total_rows,total_rows AS valid_rows,0 AS invalid_rows,
-          duplicate_rows,inserted_rows,created_at FROM measurement_import_batches WHERE metric=#{kind}) measurement
+          duplicate_rows,skipped_rows,inserted_rows,created_at FROM measurement_import_batches WHERE metric=#{kind}) measurement
       </otherwise>
     </choose>
   </sql>
@@ -15,11 +15,13 @@
   <sql id="columns">
     #{kind} AS kind,id,user_id,
     import_format AS format,
-    status,total_rows,valid_rows,invalid_rows,duplicate_rows,
+    status,total_rows,valid_rows,invalid_rows,duplicate_rows,skipped_rows,
     <choose><when test="kind.name() == 'SLEEP'">unsupported_rows</when><otherwise>0</otherwise></choose> AS unsupported_rows,
     inserted_rows,created_at
   </sql>
+  <sql id="formatFilter"><if test="format != null">AND import_format=#{format}</if></sql>
   <sql id="batchFilter">
+    <include refid="formatFilter"/>
     <if test="recordId != null">AND id=#{recordId}</if>
     <if test="issuesOnly">
       <choose>
@@ -36,14 +38,19 @@
     </if>
   </sql>
   <sql id="rejectedFilter">
-    WHERE kind=#{kind}<if test="recordId != null"> AND id=-#{recordId}</if>
+    WHERE kind=#{kind}<if test="recordId != null"> AND id=-#{recordId}</if><include refid="formatFilter"/>
+  </sql>
+  <sql id="rejectedColumns">
+    kind,-id AS id,user_id,COALESCE(import_format,'—') AS format,'REJECTED' AS status,
+    0 AS total_rows,0 AS valid_rows,0 AS invalid_rows,0 AS duplicate_rows,0 AS skipped_rows,
+    0 AS unsupported_rows,0 AS inserted_rows,created_at
   </sql>
   <select id="batches" resultType="com.health.model.ImportAdminModels$Batch">
     SELECT * FROM (
       SELECT <include refid="columns"/> FROM <include refid="batchTable"/>
       <where><include refid="batchFilter"/></where>
       UNION ALL
-      SELECT kind,-id,user_id,'—','REJECTED',0,0,0,0,0,0,created_at
+      SELECT <include refid="rejectedColumns"/>
       FROM rejected_imports <include refid="rejectedFilter"/>
     ) b ORDER BY created_at DESC,id DESC LIMIT #{size} OFFSET #{offset}
   </select>
@@ -54,8 +61,7 @@
   <select id="batch" resultType="com.health.model.ImportAdminModels$Batch">
     <choose>
       <when test="id &lt; 0">
-        SELECT kind,-id AS id,user_id,'—' AS format,'REJECTED' AS status,0 AS total_rows,0 AS valid_rows,
-          0 AS invalid_rows,0 AS duplicate_rows,0 AS unsupported_rows,0 AS inserted_rows,created_at
+        SELECT <include refid="rejectedColumns"/>
         FROM rejected_imports WHERE kind=#{kind} AND id=-#{id}
       </when>
       <otherwise>SELECT <include refid="columns"/> FROM <include refid="batchTable"/> WHERE id=#{id}</otherwise>
@@ -104,6 +110,7 @@
     ON DUPLICATE KEY UPDATE instructions=#{instructions}
   </insert>
   <insert id="rejected">
-    INSERT INTO rejected_imports(kind,user_id,error_code) VALUES(#{kind},#{userId},#{code})
+    INSERT INTO rejected_imports(kind,user_id,import_format,error_code)
+    VALUES(#{kind},#{userId},#{format},#{code})
   </insert>
 </mapper>

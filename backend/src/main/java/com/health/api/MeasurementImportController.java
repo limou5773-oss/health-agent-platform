@@ -39,7 +39,7 @@ public class MeasurementImportController {
       };
     } catch (ApiException e) {
       if (e.status == 400 || "MEASUREMENT_CONFLICT".equals(e.code)) {
-        importAdmin.rejected(metric.importKind, userId, e.code);
+        importAdmin.rejected(metric.importKind, userId, format.name(), e.code);
         notifications.importRejected(userId, metric.importKind);
       }
       throw e;

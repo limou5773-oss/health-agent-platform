@@ -129,7 +129,7 @@
         FROM knowledge_favorites WHERE user_id=#{userId} ORDER BY article_id
       </when>
       <when test="section.name() == 'REJECTED_IMPORTS'">
-        SELECT id, kind, error_code, created_at
+        SELECT id, kind, import_format, error_code, created_at
         FROM rejected_imports WHERE user_id=#{userId} ORDER BY id
       </when>
       <when test="section.name() == 'FAMILY_GRANTS'">

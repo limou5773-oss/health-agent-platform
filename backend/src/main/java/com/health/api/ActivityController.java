@@ -79,7 +79,7 @@ public class ActivityController {
       };
     } catch (ApiException e) {
       if (e.status == 400) {
-        importAdmin.rejected(Kind.STEPS, userId, e.code);
+        importAdmin.rejected(Kind.STEPS, userId, format.name(), e.code);
         notifications.importRejected(userId, Kind.STEPS);
       }
       throw e;

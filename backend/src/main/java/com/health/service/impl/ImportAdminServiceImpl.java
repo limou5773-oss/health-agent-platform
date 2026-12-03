@@ -23,9 +23,9 @@ public class ImportAdminServiceImpl implements ImportAdminService {
   }
 
   @Transactional(readOnly = true)
-  public Page<Batch> batches(Kind kind, boolean issuesOnly, Long recordId, int page, int size) {
-    return new Page<>(mapper.batches(kind, issuesOnly, recordId, (page - 1L) * size, size),
-        mapper.count(kind, issuesOnly, recordId), page, size);
+  public Page<Batch> batches(Kind kind, String format, boolean issuesOnly, Long recordId, int page, int size) {
+    return new Page<>(mapper.batches(kind, format, issuesOnly, recordId, (page - 1L) * size, size),
+        mapper.count(kind, format, issuesOnly, recordId), page, size);
   }
 
   @Transactional(readOnly = true)
@@ -55,8 +55,8 @@ public class ImportAdminServiceImpl implements ImportAdminService {
   }
 
   @Transactional
-  public void rejected(Kind kind, Long userId, String code) {
+  public void rejected(Kind kind, Long userId, String format, String code) {
     Identity.requireExisting(accounts.lockUser(userId));
-    mapper.rejected(kind, userId, code);
+    mapper.rejected(kind, userId, format, code);
   }
 }

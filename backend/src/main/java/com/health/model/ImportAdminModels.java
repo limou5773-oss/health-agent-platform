@@ -25,7 +25,7 @@ public final class ImportAdminModels {
 
   public record Template(Kind kind, List<String> headers, String instructions) {}
   public record Batch(Kind kind, Long id, Long userId, String format, String status,
-      int totalRows, int validRows, int invalidRows, int duplicateRows, int unsupportedRows,
+      int totalRows, int validRows, int invalidRows, int duplicateRows, int skippedRows, int unsupportedRows,
       int insertedRows, LocalDateTime createdAt) {}
   public record Issue(String reason, int issueRows) {}
 }
