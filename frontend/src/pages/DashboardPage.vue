@@ -18,6 +18,10 @@ function apply() {
       <label>结束日期<input v-model="range.endDate" type="date" required
         :min="range.startDate" :max="dateAfter(range.startDate, 365)" /></label>
       <button>应用日期范围</button>
+      <RouterLink class="button secondary"
+        :to="{ path: '/agent', query: { review: 'combined', ...applied } }">
+        分析看板日期内的记录
+      </RouterLink>
     </form>
   </section>
   <div class="dashboard-grid">

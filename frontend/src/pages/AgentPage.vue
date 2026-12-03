@@ -18,14 +18,22 @@ import TaskDetail from "../components/TaskDetail.vue";
 import UsePlanTemplate from "../components/UsePlanTemplate.vue";
 const route = useRoute(),
   router = useRouter();
+const fromDashboard = route.query.review === "combined" && !route.query.task;
+const { startDate, endDate } = route.query;
+const dates = fromDashboard
+  ? {
+      startDate: typeof startDate === "string" && dateAfter(startDate, 0) === startDate ? startDate : "",
+      endDate: typeof endDate === "string" && dateAfter(endDate, 0) === endDate ? endDate : "",
+    }
+  : recentRange();
 const planStart = new Date();
 planStart.setDate(planStart.getDate() + 1);
 const planEnd = new Date(planStart);
 planEnd.setDate(planEnd.getDate() + 6);
 const form = reactive({
-  goal: "",
-  kind: "ANALYZE" as Task["kind"] | "",
-  ...recentRange(),
+  goal: fromDashboard ? "回顾这段时间的睡眠、步数、运动和体重记录，说明各项指标的变化与记录覆盖情况。" : "",
+  kind: (fromDashboard ? "COMBINED" : "ANALYZE") as Task["kind"] | "",
+  ...dates,
   sourceName: "",
   includeDiary: false,
   planStartDate: dateString(planStart),
