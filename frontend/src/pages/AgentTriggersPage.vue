@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
-import { api, errorMessage, json, statusText } from "../api";
+import { api, errorMessage, json, kindText, statusText } from "../api";
 import type { PlatformRules } from "../types";
 import StateNotice from "../components/StateNotice.vue";
 
@@ -9,6 +9,7 @@ type Settings = {
   monthlyEnabled: boolean;
   importEnabled: boolean;
   importDays: number;
+  importTaskKind: "ANALYZE" | "COMBINED";
   sourceName: string | null;
   notifyInApp: boolean;
 };
@@ -21,6 +22,7 @@ type Run = {
   createdAt: string;
   taskId: string | null;
   taskStatus: string | null;
+  taskKind: string | null;
   reportId: number | null;
 };
 const settings = ref<Settings | null>(null);
@@ -102,7 +104,16 @@ onMounted(() => { void loadSettings(); void loadRuns(); });
           <label>分析天数（含最新导入日期）
             <input v-model.number="settings.importDays" type="number" min="1" max="31" required />
           </label>
-          <label>分析来源
+          <label>导入后任务
+            <select v-model="settings.importTaskKind" :disabled="!settings.importEnabled">
+              <option value="ANALYZE">睡眠分析</option>
+              <option value="COMBINED">综合分析</option>
+            </select>
+          </label>
+          <p v-if="settings.importEnabled && settings.importTaskKind === 'COMBINED'" class="field-hint">
+            综合分析使用周期内已授权的睡眠、步数、运动、体重及心率汇总。
+          </p>
+          <label>睡眠来源
             <input v-model="settings.sourceName" list="trigger-sources" maxlength="100" placeholder="全部来源" />
             <datalist id="trigger-sources"><option v-for="source in sources" :key="source" :value="source" /></datalist>
           </label>
@@ -132,7 +143,7 @@ onMounted(() => { void loadSettings(); void loadRuns(); });
             <td>{{ run.createdAt.replace("T", " ") }}</td>
             <td>
               <RouterLink v-if="run.taskId && run.taskStatus" :to="{ path: '/agent', query: { task: run.taskId } }">
-                {{ statusText[run.taskStatus] }} · 查看任务
+                {{ run.taskKind ? kindText[run.taskKind] : "查看任务" }} · {{ statusText[run.taskStatus] }}
               </RouterLink>
               <span v-else>任务已删除</span>
               <div v-if="run.reportId">

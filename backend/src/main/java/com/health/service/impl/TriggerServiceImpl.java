@@ -47,7 +47,7 @@ public class TriggerServiceImpl implements TriggerService {
   @Override
   public Settings settings(Long userId) {
     Settings saved = mapper.settings(userId);
-    return saved == null ? new Settings(false, false, false, 7, null, false) : saved;
+    return saved == null ? new Settings(false, false, false, 7, null, false, ImportTaskKind.ANALYZE) : saved;
   }
 
   @Override
@@ -112,10 +112,13 @@ public class TriggerServiceImpl implements TriggerService {
     String goal = switch (kind) {
       case WEEKLY_REVIEW -> "复盘上一周的睡眠记录，说明睡眠趋势、覆盖和可执行的后续行动。";
       case MONTHLY_REVIEW -> "复盘上一个自然月的睡眠记录，说明睡眠趋势、覆盖和可执行的后续行动。";
-      case SLEEP_IMPORT -> "分析本次睡眠导入覆盖的近期记录，说明趋势与数据覆盖。";
+      case SLEEP_IMPORT -> settings.importTaskKind() == ImportTaskKind.COMBINED
+          ? "结合本次导入后的睡眠及同期已授权指标，回顾趋势、来源和数据覆盖。"
+          : "分析本次睡眠导入覆盖的近期记录，说明趋势与数据覆盖。";
     };
     var task = tasks.create(userId, new TaskCreate(
-        goal, kind == Kind.SLEEP_IMPORT ? "ANALYZE" : "REPORT", start, end, settings.sourceName(), null, null, false,
+        goal, kind == Kind.SLEEP_IMPORT ? settings.importTaskKind().name() : "REPORT", start, end,
+        settings.sourceName(), null, null, false,
         null, null, null, null));
     mapper.insert(userId, kind, key, start, end, settings.sourceName(), task.id);
     if (settings.notifyInApp()) mapper.notifyRun(userId, kind, task.id);

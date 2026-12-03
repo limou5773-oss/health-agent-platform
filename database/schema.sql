@@ -65,6 +65,7 @@ INSERT INTO system_settings(id) VALUES(1);
 CREATE TABLE agent_trigger_settings (
  user_id BIGINT PRIMARY KEY, weekly_enabled BOOLEAN NOT NULL, import_enabled BOOLEAN NOT NULL,
  monthly_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+ import_task_kind ENUM('ANALYZE','COMBINED') NOT NULL DEFAULT 'ANALYZE',
  import_days INT NOT NULL, source_name VARCHAR(100), notify_in_app BOOLEAN NOT NULL,
  CHECK(import_days BETWEEN 1 AND 31)
 );

@@ -117,7 +117,7 @@
         FROM notification_settings WHERE user_id=#{userId} ORDER BY user_id
       </when>
       <when test="section.name() == 'TRIGGER_SETTINGS'">
-        SELECT weekly_enabled, monthly_enabled, import_enabled, import_days, source_name, notify_in_app
+        SELECT weekly_enabled, monthly_enabled, import_enabled, import_days, source_name, notify_in_app, import_task_kind
         FROM agent_trigger_settings WHERE user_id=#{userId} ORDER BY user_id
       </when>
       <when test="section.name() == 'TRIGGER_RUNS'">

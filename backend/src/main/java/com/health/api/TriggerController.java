@@ -28,7 +28,8 @@ public class TriggerController {
     String source = body.sourceName() == null || body.sourceName().isBlank() ? null : body.sourceName();
     return service.save(Identity.user(request).id, new Settings(body.weeklyEnabled(),
         Boolean.TRUE.equals(body.monthlyEnabled()), body.importEnabled(),
-        body.importDays(), source, body.notifyInApp()));
+        body.importDays(), source, body.notifyInApp(),
+        body.importTaskKind() == null ? ImportTaskKind.ANALYZE : body.importTaskKind()));
   }
 
   @GetMapping("/runs")
@@ -38,5 +39,5 @@ public class TriggerController {
 
   public record Save(@NotNull Boolean weeklyEnabled, Boolean monthlyEnabled, @NotNull Boolean importEnabled,
       @NotNull @Min(1) @Max(31) Integer importDays, @Size(max = 100) String sourceName,
-      @NotNull Boolean notifyInApp) {}
+      @NotNull Boolean notifyInApp, ImportTaskKind importTaskKind) {}
 }
