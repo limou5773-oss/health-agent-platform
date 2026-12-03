@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from "vue";
-import { api, dateAfter, dateString, errorMessage, json } from "../api";
+import { api, dateAfter, errorMessage, json } from "../api";
 import type { Plan, PlanReviewQuery } from "../types";
 import { reportMetrics as metrics } from "../report-metrics";
 import StateNotice from "./StateNotice.vue";
 
-const props = defineProps<{ plan: Plan }>();
+const props = defineProps<{ plan: Plan; today: string }>();
 const emit = defineEmits<{
   propose: [items: Missed[], date: string, version: number];
   reviewDraft: [query: PlanReviewQuery, version: number];
@@ -21,8 +21,8 @@ type Review = {
   completionRate: number | null; missed: Missed[];
   comparison: { metric: Metric; sourceName: string | null; recent: Period; historical: Period; difference: number | null };
 };
-const yesterday = dateAfter(dateString(new Date()), -1);
-const end = props.plan.endDate < yesterday ? props.plan.endDate : yesterday;
+const yesterday = computed(() => dateAfter(props.today, -1));
+const end = props.plan.endDate < yesterday.value ? props.plan.endDate : yesterday.value;
 const initialStart = dateAfter(end, -6);
 const form = reactive({
   startDate: props.plan.startDate > initialStart && props.plan.startDate <= end ? props.plan.startDate : initialStart,
@@ -30,6 +30,12 @@ const form = reactive({
   metric: "SLEEP" as Metric,
   sourceName: "",
 });
+const latestEnd = computed(() => {
+  const maxByStart = dateAfter(form.startDate, 30);
+  return maxByStart < yesterday.value ? maxByStart : yesterday.value;
+});
+const appliedQuery = ref("");
+const revision = ref(0);
 const review = ref<Review | null>(null);
 const loading = ref(false);
 const error = ref("");
@@ -45,7 +51,15 @@ const periods = computed(() => review.value ? [
 ] : []);
 const number = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 3 });
 
-async function load() {
+function apply() {
+  appliedQuery.value = new URLSearchParams(form).toString();
+  revision.value++;
+}
+
+watch([appliedQuery, revision, () => props.plan], async ([query], _, onCleanup) => {
+  if (!query) return;
+  let active = true;
+  onCleanup(() => { active = false; });
   loading.value = true;
   error.value = "";
   review.value = null;
@@ -53,16 +67,17 @@ async function load() {
   saved.value = null;
   saveError.value = "";
   try {
-    const result = await api<Review>(`/plans/${props.plan.id}/review?${new URLSearchParams(form)}`);
+    const result = await api<Review>(`/plans/${props.plan.id}/review?${query}`);
+    if (!active) return;
     for (const item of result.missed) reason[item.id] = item.missedReason;
     moveDate.value = result.today;
     review.value = result;
   } catch (cause) {
-    error.value = errorMessage(cause);
+    if (active) error.value = errorMessage(cause);
   } finally {
-    loading.value = false;
+    if (active) loading.value = false;
   }
-}
+});
 
 async function saveReason(item: Missed) {
   saveError.value = "";
@@ -79,16 +94,15 @@ async function saveReason(item: Missed) {
   }
 }
 
-watch(() => props.plan, () => { if (review.value) void load(); });
 </script>
 
 <template>
   <details class="plan-review">
     <summary>周期复盘</summary>
-    <form class="filter-bar" @submit.prevent="load">
+    <form class="filter-bar" @submit.prevent="apply">
       <label>开始日期<input v-model="form.startDate" type="date" :max="form.endDate" required /></label>
       <label>结束日期<input v-model="form.endDate" type="date" :min="form.startDate"
-        :max="dateAfter(form.startDate, 30)" required /></label>
+        :max="latestEnd" required /></label>
       <label>对比指标
         <select v-model="form.metric">
           <option v-for="(metric, key) in metrics" :key="key" :value="key">{{ metric[0] }}</option>
@@ -97,7 +111,7 @@ watch(() => props.plan, () => { if (review.value) void load(); });
       <label>来源全名<input v-model="form.sourceName" maxlength="100" placeholder="全部来源" /></label>
       <button :disabled="loading || saving !== null">查看复盘</button>
     </form>
-    <StateNotice :loading="loading" :error="error" @retry="load" />
+    <StateNotice :loading="loading" :error="error" @retry="revision++" />
     <template v-if="review">
       <h3>计划完成情况</h3>
       <p v-if="review.completionRate === null">所选周期无任务。</p>

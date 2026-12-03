@@ -232,7 +232,7 @@ onMounted(load);
         <p v-if="plan.status !== 'ACTIVE'" class="feedback">
           此计划{{ statusText[plan.status] }}；恢复进行后可继续打卡。
         </p>
-        <PlanReview :key="plan.id" :plan="plan"
+        <PlanReview v-if="plan.progress" :key="plan.id" :plan="plan" :today="plan.progress.today"
           @propose="(items, date, version) => revisionEditor?.proposeMove(items, date, version)"
           @review-draft="(query, version) => revisionEditor?.proposeReview(query, version)" />
         <PlanOutcome :key="plan.id" :plan="plan" />
