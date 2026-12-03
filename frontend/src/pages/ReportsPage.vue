@@ -45,6 +45,17 @@ const versions = computed(() => {
     entry.comparisonEndDate === current.comparisonEndDate,
   ).sort((a, b) => b.reportVersion - a.reportVersion);
 });
+const planOptions = computed(() => {
+  const current = report.value;
+  if (!current || current.sourceDeleted ||
+      (current.reportType !== "HEALTH_WEEK" && current.reportType !== "HEALTH_MONTH")) return [];
+  const metrics = current.statistics?.metrics ?? [];
+  return [
+    { kind: "PLAN", label: "制定下周期睡眠计划", available: metrics.some(m => m.key === "SLEEP" && m.validDays > 0) },
+    { kind: "ACTIVITY_PLAN", label: "制定下周期运动计划", available: metrics.some(m =>
+      (m.key === "STEPS" || m.key === "WORKOUT") && m.validDays > 0) },
+  ].filter(option => option.available);
+});
 function selectVersion(event: Event) {
   const id = (event.target as HTMLSelectElement).value;
   void router.push({ query: { id } });
@@ -239,6 +250,12 @@ onUnmounted(() => {
             :snapshot="report.statistics"
             :start-date="report.startDate" :end-date="report.endDate"
           />
+          <div v-if="planOptions.length" class="actions report-screen-only" aria-label="下一周期计划">
+            <RouterLink v-for="option in planOptions" :key="option.kind" class="button secondary"
+              :to="{ path: '/agent', query: { report: report.id, plan: option.kind } }">
+              {{ option.label }}
+            </RouterLink>
+          </div>
           <FocusedReportSummary
             v-if="(report.reportType === 'HEALTH_FOCUSED' || report.reportType === 'HEALTH_COMPARISON') && report.statistics"
             :snapshot="report.statistics"

@@ -12,7 +12,7 @@ import {
   recentRange,
   statusText,
 } from "../api";
-import type { CombinedTaskSources, Profile, TaskDetail as Task } from "../types";
+import type { CombinedTaskSources, Profile, Report, TaskDetail as Task } from "../types";
 import StateNotice from "../components/StateNotice.vue";
 import TaskDetail from "../components/TaskDetail.vue";
 import UsePlanTemplate from "../components/UsePlanTemplate.vue";
@@ -20,6 +20,10 @@ const route = useRoute(),
   router = useRouter();
 const fromDashboard = route.query.review === "combined" && !route.query.task;
 const { startDate, endDate } = route.query;
+const reportId = typeof route.query.report === "string" && /^[1-9]\d*$/.test(route.query.report) && !route.query.task
+  ? route.query.report
+  : null;
+const reportPlanKind = route.query.plan === "ACTIVITY_PLAN" ? "ACTIVITY_PLAN" : "PLAN";
 const dates = fromDashboard
   ? {
       startDate: typeof startDate === "string" && dateAfter(startDate, 0) === startDate ? startDate : "",
@@ -51,6 +55,7 @@ const combinedSources = reactive<CombinedTaskSources>({
 const sourceOptions = reactive<Partial<Record<keyof CombinedTaskSources, string[]>>>({});
 const sourceError = ref("");
 const loadingSources = ref(false);
+const planReport = ref<Pick<Report, "id" | "reportVersion">>();
 const profile = ref<Profile | null>(null),
   tasks = ref<Task[]>([]),
   sources = ref<string[]>([]),
@@ -129,11 +134,42 @@ async function load() {
   loading.value = true;
   error.value = "";
   try {
-    const [p, t, s] = await Promise.all([
+    const [p, t, s, report] = await Promise.all([
       api<Profile>("/profile"),
       api<Task[]>("/agent/tasks"),
       api<string[]>("/sleep/sources"),
+      reportId ? api<Report>(`/reports/${reportId}`) : null,
     ]);
+    if (report) {
+      if (report.sourceDeleted || (report.reportType !== "HEALTH_WEEK" && report.reportType !== "HEALTH_MONTH") ||
+          !report.statistics) throw new Error("该报告无法用于制定计划，请返回有效的综合报告。");
+      const metrics = report.statistics.metrics;
+      const planMetrics = reportPlanKind === "PLAN"
+        ? metrics.filter(metric => metric.key === "SLEEP")
+        : metrics.filter(metric => metric.key === "STEPS" || metric.key === "WORKOUT");
+      if (!planMetrics.some(metric => metric.validDays > 0))
+        throw new Error("这份报告缺少对应计划所需的记录，请选择有数据的计划类型。");
+      const afterReport = dateAfter(report.endDate, 1);
+      const nextStart = afterReport > dateString(planStart) ? afterReport : dateString(planStart);
+      const sourceFor = (key: "SLEEP" | "STEPS" | "WORKOUT") => {
+        const names = planMetrics.find(metric => metric.key === key)?.sources;
+        return names?.length === 1 ? names[0] : null;
+      };
+      Object.assign(form, {
+        kind: reportPlanKind,
+        goal: reportPlanKind === "PLAN"
+          ? "根据这段时间的睡眠记录，制定一个下周期可以执行的睡眠计划。"
+          : "根据这段时间的步数和运动记录，制定一个下周期可以执行的运动计划。",
+        startDate: report.startDate,
+        endDate: report.endDate,
+        planStartDate: nextStart,
+        planEndDate: dateAfter(nextStart, 6),
+        sourceName: sourceFor("SLEEP") ?? "",
+      });
+      combinedSources.stepSource = sourceFor("STEPS");
+      combinedSources.workoutSource = sourceFor("WORKOUT");
+      planReport.value = { id: report.id, reportVersion: report.reportVersion };
+    }
     profile.value = p;
     tasks.value = t;
     sources.value = s;
@@ -209,6 +245,10 @@ onMounted(load);
           <p>数据读取范围由你设定；计划需要核对草稿后确认。</p>
         </div>
       </div>
+      <p v-if="planReport" class="footnote">
+        已带入综合报告第 {{ planReport.reportVersion }} 版的分析周期。任务创建后按当前记录和授权重新统计。
+        <RouterLink :to="{ path: '/reports', query: { id: planReport.id } }">查看原报告</RouterLink>
+      </p>
       <form @submit.prevent="create">
         <label
           >这次想了解或改善什么？<textarea
