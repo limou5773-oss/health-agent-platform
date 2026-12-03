@@ -21,6 +21,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 @Service
 public class SleepServiceImpl implements SleepService {
+  private static final int IMPORT_WRITE_BATCH_SIZE = 500;
   private final SleepMapper mapper;
   private final AccountService accounts;
   private final TaskService tasks;
@@ -298,24 +299,20 @@ public class SleepServiceImpl implements SleepService {
   private ImportBatch savePreview(Long uid, ImportBatch batch) {
     batch.userId = uid;
     batch.status = "PREVIEW";
-    Set<String> seen = new HashSet<>();
     for (ImportRow row : batch.rows) {
-      if (row.valid) {
-        LocalDateTime start = LocalDateTime.parse(row.startTime);
-        LocalDateTime end = LocalDateTime.parse(row.endTime);
-        includePreviewTime(batch, start, end);
-        row.dedupKey = dedup(start, end, row.sourceName);
-        if (!seen.add(row.dedupKey) || mapper.duplicate(uid, row.dedupKey) != null) {
-          row.error = "重复记录，确认时跳过";
-          batch.duplicateRows++;
-        }
-      }
+      if (!row.valid) continue;
+      LocalDateTime start = LocalDateTime.parse(row.startTime);
+      LocalDateTime end = LocalDateTime.parse(row.endTime);
+      includePreviewTime(batch, start, end);
+      row.dedupKey = dedup(start, end, row.sourceName);
     }
     mapper.insertBatch(batch);
-    for (ImportRow row : batch.rows) {
-      row.batchId = batch.id;
-      mapper.insertRow(row);
+    for (int start = 0; start < batch.rows.size(); start += IMPORT_WRITE_BATCH_SIZE) {
+      int end = Math.min(start + IMPORT_WRITE_BATCH_SIZE, batch.rows.size());
+      mapper.insertRows(batch.id, batch.rows.subList(start, end));
     }
+    summarizeDuplicates(batch);
+    mapper.savePreviewDuplicates(batch);
     notifications.importIssues(uid, batch.id, false, batch.validRows, batch.invalidRows + batch.unsupportedRows);
     return batch;
   }
@@ -334,17 +331,23 @@ public class SleepServiceImpl implements SleepService {
       return batch;
     }
     batch.rows = mapper.rows(id);
-    var existing = new HashSet<>(mapper.existingImportKeys(uid, id));
+    for (ImportRow row : batch.rows) {
+      if (row.valid) includePreviewTime(batch, LocalDateTime.parse(row.startTime), LocalDateTime.parse(row.endTime));
+    }
+    summarizeDuplicates(batch);
+    return batch;
+  }
+
+  private void summarizeDuplicates(ImportBatch batch) {
+    var existing = new HashSet<>(mapper.existingImportKeys(batch.userId, batch.id));
     var seen = new HashSet<String>();
     batch.duplicateRows = 0;
     for (ImportRow row : batch.rows) {
       if (!row.valid) continue;
-      includePreviewTime(batch, LocalDateTime.parse(row.startTime), LocalDateTime.parse(row.endTime));
       boolean duplicate = !seen.add(row.dedupKey) || existing.contains(row.dedupKey);
       row.error = duplicate ? "重复记录，确认时跳过" : null;
       if (duplicate) batch.duplicateRows++;
     }
-    return batch;
   }
 
   private static LocalDateTime parseTime(String value, ZoneId zone, ZoneId profileZone) {
@@ -388,8 +391,9 @@ public class SleepServiceImpl implements SleepService {
       additions.add(sleep);
       latestBySource.merge(sleep.sourceName, sleep.sleepDate, (a, bDate) -> a.isAfter(bDate) ? a : bDate);
     }
-    for (int start = 0; start < additions.size(); start += 500) {
-      mapper.insertImportRecords(additions.subList(start, Math.min(start + 500, additions.size())));
+    for (int start = 0; start < additions.size(); start += IMPORT_WRITE_BATCH_SIZE) {
+      int end = Math.min(start + IMPORT_WRITE_BATCH_SIZE, additions.size());
+      mapper.insertImportRecords(additions.subList(start, end));
     }
     b.insertedRows = additions.size();
     b.status = "CONFIRMED";

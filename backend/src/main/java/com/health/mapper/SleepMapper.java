@@ -26,8 +26,6 @@ public interface SleepMapper {
 
   SleepRecord get(@Param("userId") Long userId, @Param("id") Long id);
 
-  SleepRecord duplicate(@Param("userId") Long userId, @Param("key") String key);
-
   void insert(SleepRecord record);
   void insertImportRecords(@Param("records") List<SleepRecord> records);
 
@@ -39,7 +37,8 @@ public interface SleepMapper {
 
   void insertBatch(ImportBatch batch);
 
-  void insertRow(ImportRow row);
+  void insertRows(@Param("batchId") Long batchId, @Param("rows") List<ImportRow> rows);
+  void savePreviewDuplicates(ImportBatch batch);
 
   List<ImportBatch> batches(Long userId);
 
