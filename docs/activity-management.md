@@ -34,6 +34,7 @@
 - POST /step-imports/{id}/confirm → StepImportBatch；GET /step-imports → StepImportBatch[]；GET /step-imports/{id} → 本人指定批次。继续核对待确认批次时，恢复原行和有效记录时间范围，并按当前正式记录刷新重复标记及数量。新冲突返回 409 并提示行号。确认在事务内重新核对，同批确认幂等。确认后清理临时预览行，历史保留批次计数。
 - StepImportBatch={id,status,importFormat,totalRows,skippedRows,validRows,invalidRows,duplicateRows,insertedRows,createdAt,rows?}。`totalRows` 为预览记录数，`skippedRows` 为苹果文件中的其他指标数，`duplicateRows` 是有效数的子集。无效行可查看原始步数，有效的苹果步数显示为规范整数。升级已有库需执行 `031_apple_step_import.sql`，历史批次默认标为 CSV。
 - 预览返回 `firstStartTime` 和 `lastEndTime`，分别取有效行最早的开始时间和最晚的结束时间，包括有效重复行。无有效行时均为 null，批次确认和历史的这两个字段也为 null。
+- CSV、苹果健康和 Mi Fitness 的步数预览均分批保存暂存行，保留批次内原行号、有效状态及错误原因，方便继续核对。
 - GET /workouts → Page<Workout>；POST /workouts、PUT /workouts/{id}：{exerciseType,startTime,endTime,sourceName,note,planItemId:number|null} → Workout；DELETE /workouts/{id} → 204。
 - GET /workouts/sources → string[]。
 - GET /workouts/statistics → {startDate,endDate,sourceName,periodDays,validDays,coverageRate,totalMinutes,recordCount,daily:[{date,minutes:number|null,recordCount}]}。

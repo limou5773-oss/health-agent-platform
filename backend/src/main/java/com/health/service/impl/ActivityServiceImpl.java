@@ -33,6 +33,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 @Service
 public class ActivityServiceImpl implements ActivityService {
+  private static final int IMPORT_WRITE_BATCH_SIZE = 500;
   private static final DateTimeFormatter APPLE_TIME = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss xx")
       .withResolverStyle(ResolverStyle.STRICT);
   private static final Pattern APPLE_STEP_VALUE = Pattern.compile("[0-9]+(?:\\.0+)?");
@@ -345,9 +346,9 @@ public class ActivityServiceImpl implements ActivityService {
   private StepImportBatch saveStepPreview(StepImportBatch batch) {
     batch.totalRows = batch.rows.size();
     mapper.insertBatch(batch);
-    for (StepImportRow row : batch.rows) {
-      row.batchId = batch.id;
-      mapper.insertRow(row);
+    for (int start = 0; start < batch.rows.size(); start += IMPORT_WRITE_BATCH_SIZE) {
+      int end = Math.min(start + IMPORT_WRITE_BATCH_SIZE, batch.rows.size());
+      mapper.insertRows(batch.id, batch.rows.subList(start, end));
     }
     batch.createdAt = mapper.batch(batch.userId, batch.id).createdAt;
     notifications.importIssues(batch.userId, batch.id, true, batch.validRows, batch.invalidRows);

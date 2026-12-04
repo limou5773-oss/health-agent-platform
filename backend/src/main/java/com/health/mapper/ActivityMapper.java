@@ -20,7 +20,7 @@ public interface ActivityMapper {
   Integer goal(Long userId);
   void saveGoal(@Param("userId") Long uid, @Param("dailySteps") int steps);
   void insertBatch(StepImportBatch batch);
-  void insertRow(StepImportRow row);
+  void insertRows(@Param("batchId") Long batchId, @Param("rows") List<StepImportRow> rows);
   List<StepImportBatch> batches(Long userId);
   StepImportBatch batch(@Param("userId") Long uid, @Param("id") Long id);
   List<StepImportRow> rows(Long batchId);
