@@ -70,17 +70,20 @@ async function confirm() {
         <label class="span-all"
           >计划名称<input
             v-model="form.title"
+            :disabled="busy"
             required
             maxlength="200" /></label
         ><label
           >开始日期<input
             v-model="form.startDate"
+            :disabled="busy"
             type="date"
             required
             :max="form.endDate" /></label
         ><label
           >结束日期<input
             v-model="form.endDate"
+            :disabled="busy"
             type="date"
             required
             :min="form.startDate"
@@ -88,6 +91,7 @@ async function confirm() {
         ><label class="span-all"
           >制定理由<textarea
             v-model="form.reason"
+            :disabled="busy"
             rows="3"
             required
             maxlength="4000"
@@ -102,6 +106,7 @@ async function confirm() {
         v-for="(item, index) in form.items"
         :key="index"
         class="draft-item"
+        :disabled="busy"
       >
         <legend>行动 {{ index + 1 }}</legend>
         <div class="form-grid">
@@ -131,7 +136,6 @@ async function confirm() {
         <button
           type="button"
           class="text-button danger-text"
-          :disabled="busy"
           @click="
             form.items.splice(index, 1);
             dirty = true;

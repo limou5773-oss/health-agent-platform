@@ -147,9 +147,12 @@ function update(next: TaskDetail) {
   task.value = next;
   emit("changed");
 }
-function confirmed() {
+function confirmed(planId: number) {
+  if (task.value) {
+    task.value.status = "COMPLETED";
+    task.value.planId = planId;
+  }
   emit("changed");
-  void load();
 }
 onMounted(() => {
   void load(true);
