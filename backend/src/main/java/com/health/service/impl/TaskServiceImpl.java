@@ -519,6 +519,11 @@ public class TaskServiceImpl implements TaskService {
       if ("CANCELLED".equals(t.status) && CLEARED_GOAL.equals(t.goal)) continue;
       deleteCheckpoint(t.id);
       t.goal = CLEARED_GOAL;
+      t.sourceName = null;
+      t.stepSource = null;
+      t.workoutSource = null;
+      t.weightSource = null;
+      t.heartRateSource = null;
       t.answer = null;
       t.question = null;
       t.statisticsJson = null;

@@ -139,7 +139,7 @@
  </select>
  <update id="invalidateHealthReports">
   UPDATE reports SET source_deleted=TRUE,source_change=#{change},title='源记录已变更，报告已失效',
-    content=NULL,statistics_json=NULL,references_json=NULL
+    source_name=NULL,content=NULL,statistics_json=NULL,references_json=NULL
   WHERE user_id=#{userId} AND source_deleted=FALSE
     AND (report_type &lt;> 'SLEEP'
       OR (#{change} = 'CHECKIN_REVOKED' AND JSON_CONTAINS_PATH(statistics_json, 'one', '$.completion')))
@@ -148,7 +148,7 @@
  </update>
  <update id="invalidateHeartRateReports">
   UPDATE reports SET source_deleted=TRUE,source_change=#{change},title='源记录已变更，报告已失效',
-    content=NULL,statistics_json=NULL,references_json=NULL
+    source_name=NULL,content=NULL,statistics_json=NULL,references_json=NULL
   WHERE user_id=#{userId} AND source_deleted=FALSE
     AND (metric='HEART_RATE'
       OR JSON_CONTAINS(statistics_json, JSON_OBJECT('key', 'HEART_RATE'), '$.metrics'))

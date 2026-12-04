@@ -71,7 +71,8 @@
     AND (source_name IS NULL OR source_name='' OR source_name=#{source}) FOR UPDATE
  </select>
  <update id="invalidateReports">
-  UPDATE reports SET source_deleted=TRUE,source_change=#{change},title='源记录已变更，报告已失效',content=NULL,statistics_json=NULL,references_json=NULL
+  UPDATE reports SET source_deleted=TRUE,source_change=#{change},title='源记录已变更，报告已失效',
+    source_name=NULL,content=NULL,statistics_json=NULL,references_json=NULL
   WHERE user_id=#{userId} AND source_deleted=FALSE
     AND ((start_date &lt;= #{date} AND end_date &gt;= #{date})
       OR (comparison_start_date &lt;= #{date} AND comparison_end_date &gt;= #{date}))
@@ -105,7 +106,8 @@
   WHERE t.user_id=#{userId} ORDER BY t.id FOR UPDATE
  </select>
  <update id="invalidateDiaryReports">
-  UPDATE reports SET source_deleted=TRUE,source_change=#{change},title='源日记已变更，报告已失效',content=NULL,statistics_json=NULL,references_json=NULL
+  UPDATE reports SET source_deleted=TRUE,source_change=#{change},title='源日记已变更，报告已失效',
+    source_name=NULL,content=NULL,statistics_json=NULL,references_json=NULL
   WHERE source_deleted=FALSE AND <include refid="diaryDateFilter"/>
  </update>
  <sql id="interruptedTaskStatus">status IN ('QUEUED','RUNNING')</sql>
